@@ -190,9 +190,11 @@ enum ForumParser {
     private static func document(_ data: Data) throws -> Document {
         let html = String(decoding: data, as: UTF8.self)
         let doc = try SwiftSoup.parse(html, ForumURL.home.absoluteString)
-        if try doc.select("#challenge-form, script[src*=/cdn-cgi/challenge-platform/]").first() != nil {
-            throw ForumError.accessDenied
-        }
+        let markers = "#challenge-form, #cf-challenge-running, #challenge-running, #cf-browser-verification, "
+            + "script[src*=/cdn-cgi/challenge-platform/], script[src*=challenges.cloudflare.com]"
+        let title = try doc.title().lowercased()
+        let interstitial = ["just a moment", "attention required", "请稍候", "稍候…"].contains { title.contains($0) }
+        if try doc.select(markers).first() != nil || interstitial { throw ForumError.accessDenied }
         return doc
     }
 }
