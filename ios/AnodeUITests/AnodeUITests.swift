@@ -6,23 +6,37 @@ final class AnodeUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--isolated-ui-state"]
         app.launch()
-        let profile = tab("我的", in: app)
-        guard profile.waitForExistence(timeout: 15) else {
-            XCTFail("Missing profile tab in the current layout.")
-            return
-        }
-        profile.tap()
-        XCTAssertTrue(app.buttons["登录或添加账号"].exists)
+
+        let login = app.descendants(matching: .any)["account.login"].firstMatch
+        guard openTab("我的", expecting: login, in: app) else { return }
         app.buttons["本地收藏"].tap()
-        XCTAssertTrue(app.staticTexts["暂无本地收藏"].waitForExistence(timeout: 5))
-        tab("功能栏", in: app).tap()
-        app.buttons["VPS 剩余价值"].tap()
-        XCTAssertTrue(app.textFields["续费金额"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无本地收藏"].waitForExistence(timeout: 10))
+
+        let valuation = app.descendants(matching: .any)["tools.valuation"].firstMatch
+        guard openTab("功能栏", expecting: valuation, in: app) else { return }
+        valuation.tap()
+        XCTAssertTrue(app.textFields["续费金额"].waitForExistence(timeout: 10))
     }
 
     @MainActor
-
-    private func tab(_ label: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    private func openTab(_ label: String, expecting destination: XCUIElement, in app: XCUIApplication) -> Bool {
+        let query = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+        guard query.firstMatch.waitForExistence(timeout: 20) else {
+            XCTFail("Missing tab \(label).")
+            return false
+        }
+        // iPad exposes overlapping parent and child accessibility elements for a floating tab.
+        // Confirm the destination after tapping its visual center instead of trusting an AX role.
+        for _ in 0..<3 {
+            if destination.exists { return true }
+            guard let tab = query.allElementsBoundByIndex.last(where: \.isHittable) else { continue }
+            let frame = tab.frame.intersection(app.frame)
+            guard !frame.isNull && !frame.isEmpty else { continue }
+            let center = CGVector(dx: frame.midX - app.frame.minX, dy: frame.midY - app.frame.minY)
+            app.coordinate(withNormalizedOffset: .zero).withOffset(center).tap()
+            if destination.waitForExistence(timeout: 7) { return true }
+        }
+        XCTFail("Tab \(label) never displayed its destination.")
+        return false
     }
 }

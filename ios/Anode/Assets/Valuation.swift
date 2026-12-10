@@ -290,6 +290,7 @@ struct ToolboxView: View {
                 NavigationLink {
                     ValuationView()
                 } label: { Label("VPS 剩余价值", systemImage: "calculator") }
+                    .accessibilityIdentifier("tools.valuation")
                 NavigationLink { ProbePanelList() } label: { Label("探针监控", systemImage: "point.3.connected.trianglepath.dotted") }
                 NavigationLink { CarpoolView() } label: { Label("拼车分摊", systemImage: "person.3") }
                 NavigationLink { AssetLedger() } label: { Label("VPS 账本", systemImage: "server.rack") }

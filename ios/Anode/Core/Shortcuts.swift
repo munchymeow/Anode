@@ -6,7 +6,7 @@ struct OpenCommunityIntent: AppIntent {
     static let openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(0, forKey: "anode.route")
+        UserDefaults.standard.set(0, forKey: "anode.shortcut-route")
         return .result()
     }
 }
@@ -16,7 +16,7 @@ struct OpenToolsIntent: AppIntent {
     static let openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(1, forKey: "anode.route")
+        UserDefaults.standard.set(1, forKey: "anode.shortcut-route")
         return .result()
     }
 }

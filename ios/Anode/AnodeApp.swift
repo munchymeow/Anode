@@ -26,7 +26,8 @@ struct AnodeApp: App {
 
 struct AppTabs: View {
     @Environment(Workspace.self) private var workspace
-    @AppStorage("anode.route") private var tab = 0
+    @AppStorage("anode.shortcut-route") private var shortcutRoute = -1
+    @State private var tab = 0
 
     var body: some View {
         TabView(selection: $tab) {
@@ -38,6 +39,11 @@ struct AppTabs: View {
                 .tabItem { Label("我的", systemImage: "person.crop.circle") }.tag(2)
         }
         .id(workspace.generation)
+        .onChange(of: shortcutRoute, initial: true) { _, route in
+            guard (0...2).contains(route) else { return }
+            tab = route
+            shortcutRoute = -1
+        }
         .onOpenURL { url in
             guard url.scheme == "anode", url.user == nil, url.password == nil, url.port == nil,
                   url.path.isEmpty, url.query == nil, url.fragment == nil else { return }
@@ -72,6 +78,7 @@ struct AccountView: View {
                     }
                 }
                 Button("登录或添加账号", systemImage: "plus") { login = true }
+                    .accessibilityIdentifier("account.login")
                 if workspace.account != nil {
                     Button("切换到访客", systemImage: "person") { workspace.select(nil) }
                     Button("从此设备退出当前账号", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
