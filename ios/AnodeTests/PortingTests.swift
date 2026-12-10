@@ -48,14 +48,58 @@ final class PortingTests: XCTestCase {
         XCTAssertTrue(backup.skipped.contains { $0.contains("应用设置与 API 密钥") })
     }
 
+    func testAndroidPlaintextV1BackupImportsBookmarksAndFilters() throws {
+        let plain = Data("""
+        {"schemaVersion":1,"appVersion":"3.0.0","exportedAtEpochMillis":1,
+         "settings":{"nodeImageApiKey":"secret-key"},
+         "radar":{"keywordRules":[{"keyword":"vps"}]},
+         "blocklist":{"blockedUsers":[],"contentFilter":{"isEnabled":true,"rules":[
+            {"id":"1","pattern":"广告","matchMode":"CONTAINS"},{"id":"2","pattern":"a.*b","matchMode":"REGEX"}]}},
+         "bookmarks":[{"topicId":9,"summary":{"id":9,"title":"旧收藏","categorySlug":"daily","categoryName":"日常","authorName":"bob"}}],
+         "drafts":[{"draftKey":"reply_9","accountUid":42,"markdownContent":"写到一半","updatedAtMillis":1700000000000},
+                   {"draftKey":"new_topic","accountUid":7,"title":"别人的","markdownContent":"x","categorySlug":"tech"}]}
+        """.utf8)
+        XCTAssertTrue(AndroidBackupImport.isAndroidPayload(plain))
+        let backup = try AndroidBackupImport(payload: plain)
+        XCTAssertEqual(backup.schemaVersion, 1)
+        XCTAssertEqual(backup.favorites.map(\.id), [9])
+        XCTAssertEqual(backup.mutedTerms, ["广告"])
+        XCTAssertTrue(backup.skipped.contains { $0.contains("正则") })
+        XCTAssertTrue(backup.skipped.contains { $0.contains("关键词雷达") })
+        XCTAssertTrue(backup.skipped.contains { $0.contains("API 密钥") })
+        var library = LocalLibrary()
+        backup.merge(into: &library, memberID: 42)
+        XCTAssertEqual(library.allDrafts.map(\.key), ["reply_9"], "drafts of other members are not imported")
+        XCTAssertEqual(library.draft(for: "reply_9")?.content, "写到一半")
+        XCTAssertEqual(library.draft(for: "reply_9")?.updated, Date(timeIntervalSince1970: 1_700_000_000))
+    }
+
+    func testKeyedDraftsStoreDiscardAndMigrateTheLegacyDraft() {
+        var library = LocalLibrary()
+        library.draft = "旧版草稿"
+        XCTAssertEqual(library.allDrafts.map(\.key), ["new_topic"])
+        XCTAssertEqual(library.draft(for: "new_topic")?.content, "旧版草稿")
+        library.store(EditorDraft(key: "new_topic", title: "标题", content: "新内容"))
+        XCTAssertNil(library.draft, "storing a new-topic draft replaces the legacy one")
+        library.store(EditorDraft(key: EditorDraft.replyKey(5), content: "回复"))
+        XCTAssertEqual(Set(library.allDrafts.map(\.key)), ["new_topic", "reply_5"])
+        library.store(EditorDraft(key: "reply_5", content: "  \n"))
+        XCTAssertEqual(library.allDrafts.map(\.key), ["new_topic"], "an empty draft removes the slot")
+        library.discardDraft("new_topic")
+        XCTAssertTrue(library.allDrafts.isEmpty)
+        XCTAssertEqual(EditorDraft(key: "edit_topic_8").kind, "编辑帖子 #8")
+        XCTAssertEqual(ComposeMode.reply(3, "").draftKey, "reply_3")
+        XCTAssertEqual(ComposeMode.editReply(1, 9, "").draftKey, "edit_reply_9")
+    }
+
     func testAndroidImportKeepsExistingRecordsAndIsIdempotent() throws {
         let payload = try fixture("android-backup-v2.payload")
         let backup = try AndroidBackupImport(payload: payload)
         var library = LocalLibrary()
         library.favorites = [Topic(id: 101, title: "本地已有")]
         library.mutedTerms = ["代充"]
-        backup.merge(into: &library)
-        backup.merge(into: &library)
+        backup.merge(into: &library, memberID: nil)
+        backup.merge(into: &library, memberID: nil)
         XCTAssertEqual(library.favorites.count, 1)
         XCTAssertEqual(library.favorites.first?.title, "本地已有")
         XCTAssertEqual(library.mutedTerms, ["代充"])

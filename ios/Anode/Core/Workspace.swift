@@ -20,6 +20,7 @@ struct LocalLibrary: Codable {
     var history: [ReadingRecord] = []
     var feed: [Topic]?
     var draft: String?
+    var drafts: [String: EditorDraft]?
     var assets: [AssetRecord]?
     var sshHosts: [SSHHost]?
     var panels: [ProbePanel]?
@@ -150,7 +151,7 @@ final class Workspace {
         var next = library
         let existingPanels = Set((next.panels ?? []).map(\.id))
         let newTokens = backup.panels.filter { !existingPanels.contains($0.panel.id) && $0.token != nil }
-        backup.merge(into: &next)
+        backup.merge(into: &next, memberID: account?.identity.memberID)
         var storedTokens: [UUID] = []
         do {
             for item in newTokens {

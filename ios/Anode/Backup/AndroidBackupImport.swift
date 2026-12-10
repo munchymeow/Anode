@@ -11,6 +11,7 @@ struct AndroidBackupImport {
 
     struct Summary: Equatable {
         var favorites = 0
+        var drafts = 0
         var mutedTerms = 0
         var assets = 0
         var watches = 0
@@ -22,6 +23,7 @@ struct AndroidBackupImport {
 
     let schemaVersion: Int
     private(set) var favorites: [Topic] = []
+    private(set) var drafts: [(accountID: Int64, draft: EditorDraft)] = []
     private(set) var mutedTerms: [String] = []
     private(set) var assets: [AssetRecord] = []
     private(set) var watches: [StockWatch] = []
@@ -41,6 +43,7 @@ struct AndroidBackupImport {
         schemaVersion = Int(version)
 
         favorites = Self.bookmarks(root["bookmarks"])
+        drafts = Self.drafts(root["drafts"])
         mutedTerms = Self.filterTerms(root["blocklist"]["contentFilter"], skipped: &skipped)
         assets = Self.assets(root["fleet"]["assets"], skipped: &skipped)
         watches = Self.watches(root["restock"]["watchItems"], skipped: &skipped)
@@ -48,7 +51,6 @@ struct AndroidBackupImport {
 
         let unsupported: [(String, Bool)] = [
             ("屏蔽用户", !root["blocklist"]["blockedUsers"].values.isEmpty),
-            ("草稿", !root["drafts"].values.isEmpty),
             ("关键词雷达与追踪帖子", !root["radar"]["keywordRules"].values.isEmpty
                 || !root["radar"]["trackedTopics"].values.isEmpty),
             ("SSH 主机与密钥", !root["sshVault"]["servers"].values.isEmpty),
@@ -63,12 +65,17 @@ struct AndroidBackupImport {
     }
 
     var summary: Summary {
-        Summary(favorites: favorites.count, mutedTerms: mutedTerms.count, assets: assets.count,
+        Summary(favorites: favorites.count, drafts: drafts.count, mutedTerms: mutedTerms.count, assets: assets.count,
                 watches: watches.count, panels: panels.count, skipped: skipped)
     }
 
     /// Adds entries that are not already present. Existing local records always win.
-    func merge(into library: inout LocalLibrary) {
+    /// Drafts only come across when they were written by the member the library belongs to.
+    func merge(into library: inout LocalLibrary, memberID: Int64?) {
+        for item in drafts where item.accountID == memberID && library.draft(for: item.draft.key) == nil {
+            library.store(item.draft)
+        }
+
         let knownTopics = Set(library.favorites.map(\.id))
         library.favorites += favorites.filter { !knownTopics.contains($0.id) }
 
@@ -106,6 +113,17 @@ struct AndroidBackupImport {
             return Topic(id: id, title: title, author: summary["authorName"].string ?? "",
                          board: summary["categoryName"].string ?? "", date: summary["lastActivityIso"].string ?? "",
                          replies: summary["replyCount"].integer, pinned: summary["isPinned"].flag ?? false)
+        }
+    }
+
+    private static func drafts(_ list: JSONValue) -> [(accountID: Int64, draft: EditorDraft)] {
+        list.values.compactMap { item in
+            guard let key = item["draftKey"].string?.trimmed, !key.isEmpty, let account = item["accountUid"].integer else { return nil }
+            let epoch = Double(item["updatedAtMillis"].integer ?? 0) / 1000
+            let draft = EditorDraft(key: key, title: item["title"].string ?? "", content: item["markdownContent"].string ?? "",
+                                    board: item["categorySlug"].string ?? "daily",
+                                    updated: Date(timeIntervalSince1970: epoch))
+            return draft.isEmpty ? nil : (account, draft)
         }
     }
 

@@ -32,6 +32,10 @@ struct ComposerView: View {
     @State private var pending = false
     @State private var error: String?
     @State private var work: Task<Void, Never>?
+    @State private var saveTask: Task<Void, Never>?
+    @State private var restored = false
+    @State private var submitted = false
+    @State private var initial = EditorDraft(key: "")
 
     var body: some View {
         NavigationStack {
@@ -47,6 +51,13 @@ struct ComposerView: View {
                     }
                     Picker("最低阅读等级", selection: $rank) {
                         ForEach(0...6, id: \.self) { Text("Lv.\($0)").tag(Int64($0)) }
+                    }
+                }
+                if restored {
+                    HStack {
+                        Label("已恢复上次未提交的草稿", systemImage: "arrow.uturn.backward.circle").font(.footnote)
+                        Spacer()
+                        Button("放弃草稿", role: .destructive) { discard() }.font(.footnote).buttonStyle(.borderless)
                     }
                 }
                 Toggle("预览", isOn: $preview)
@@ -72,10 +83,14 @@ struct ComposerView: View {
                 }
             }
             .onAppear(perform: configure)
-            .onDisappear { work?.cancel() }
-            .onChange(of: content) { _, value in
-                if case .new = mode { workspace.updateLibrary { $0.draft = value } }
+            .onDisappear {
+                work?.cancel()
+                saveTask?.cancel()
+                saveNow()
             }
+            .onChange(of: content) { scheduleSave() }
+            .onChange(of: title) { scheduleSave() }
+            .onChange(of: board) { scheduleSave() }
         }
         .interactiveDismissDisabled(pending)
     }
@@ -83,14 +98,52 @@ struct ComposerView: View {
     private func configure() {
         switch mode {
         case .new(let suggested):
-            content = workspace.library.draft ?? ""
+            content = ""
             if !suggested.isEmpty { board = suggested }
-        case .reply(_, let initial), .editReply(_, _, let initial): content = initial
-        case .editTopic(let topic, let initial, let requiredRank):
+        case .reply(_, let text), .editReply(_, _, let text): content = text
+        case .editTopic(let topic, let text, let requiredRank):
             title = topic.title
-            content = initial
+            content = text
             rank = requiredRank
         }
+        initial = EditorDraft(key: mode.draftKey, title: title, content: content, board: board)
+        if let saved = workspace.library.draft(for: mode.draftKey), saved.title != initial.title || saved.content != initial.content {
+            title = saved.title.isEmpty ? title : saved.title
+            content = saved.content
+            if case .new = mode, !saved.board.isEmpty { board = saved.board }
+            restored = true
+        }
+    }
+
+    private func current() -> EditorDraft {
+        EditorDraft(key: mode.draftKey, title: title, content: content, board: board)
+    }
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            saveNow()
+        }
+    }
+
+    /// Stores the editor state, or clears the slot when nothing differs from the text the editor opened with.
+    private func saveNow() {
+        guard !submitted else { return }
+        let value = current()
+        let unchanged = value.title == initial.title && value.content == initial.content
+        workspace.updateLibrary { library in
+            if unchanged { library.discardDraft(value.key) } else { library.store(value) }
+        }
+    }
+
+    private func discard() {
+        saveTask?.cancel()
+        title = initial.title
+        content = initial.content
+        restored = false
+        workspace.updateLibrary { $0.discardDraft(mode.draftKey) }
     }
 
     private func submit() async {
@@ -106,7 +159,6 @@ struct ComposerView: View {
                 try await api.write("/api/content/new-discussion", body.merging(
                     ["title": .string(title), "category": .string(board), "rank": .integer(rank)]) { _, new in new },
                                     referer: "/new-discussion")
-                if generation == workspace.generation { workspace.updateLibrary { $0.draft = nil } }
             case .reply(let id, _):
                 try await api.write("/api/content/new-comment", body.merging(["postId": .integer(id)]) { _, new in new },
                                     referer: "/post-\(id)-1")
@@ -120,6 +172,9 @@ struct ComposerView: View {
                                     referer: "/post-\(id)-1")
             }
             guard generation == workspace.generation, !Task.isCancelled else { return }
+            submitted = true
+            saveTask?.cancel()
+            workspace.updateLibrary { $0.discardDraft(mode.draftKey) }
             completion()
             dismiss()
         } catch is CancellationError {

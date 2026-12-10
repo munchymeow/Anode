@@ -24,6 +24,7 @@
 		31FAF738BF0F92390C57078F /* AndroidBackupImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2312B0F673251BD2341E1A8C /* AndroidBackupImport.swift */; };
 		435A590A50026D5868073441 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */; };
 		5568EAA852E0D3511DFF9B86 /* ContentFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002884B8F5A16714AE5A2FF6 /* ContentFilterView.swift */; };
+		57FC31829A02D076D02C0775 /* Drafts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 679DAB0DFD458ABB497CB318 /* Drafts.swift */; };
 		6B237DCE84BB660AFEFF4D0E /* TLSInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4BFCD5FDFF2136F5D7E6F22 /* TLSInspector.swift */; };
 		729E02491AC44C19441A803B /* CarpoolView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9D26E4BC22F5A6F201648 /* CarpoolView.swift */; };
 		74395777ADAEA90D5ABA3F2B /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF08EF06F6D64E9391F4803C /* BackupView.swift */; };
@@ -129,6 +130,7 @@
 		5EA46A2778E392DF79C2B736 /* AnodeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AnodeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		609EBAE3F61706C2B505C1B8 /* Shortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
 		668ECD62BFD9C05173A9C623 /* SSHHostList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHHostList.swift; sourceTree = "<group>"; };
+		679DAB0DFD458ABB497CB318 /* Drafts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Drafts.swift; sourceTree = "<group>"; };
 		739F45CE1142224E03EC64C8 /* BackupCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCrypto.swift; sourceTree = "<group>"; };
 		73BA04614327C79C5F4DDA50 /* AnodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeApp.swift; sourceTree = "<group>"; };
 		79503873F022085B6E4769EC /* PollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollView.swift; sourceTree = "<group>"; };
@@ -330,6 +332,7 @@
 				F9AAEC81BF17CE61C6603D68 /* CommunityHome.swift */,
 				383986F9E9EDAEF46E314E91 /* ComposerView.swift */,
 				002884B8F5A16714AE5A2FF6 /* ContentFilterView.swift */,
+				679DAB0DFD458ABB497CB318 /* Drafts.swift */,
 				45A4C39D82F8FDD9B9F5DE75 /* ForumContent.swift */,
 				B4B6F35299D12386E43A1863 /* ForumImageView.swift */,
 				F847583191A859D4A5653AD3 /* LoginView.swift */,
@@ -518,6 +521,7 @@
 				C1570DBAC9E7EB74F55F6CFC /* CommunityHome.swift in Sources */,
 				1349828000C25919EB9C24BB /* ComposerView.swift in Sources */,
 				5568EAA852E0D3511DFF9B86 /* ContentFilterView.swift in Sources */,
+				57FC31829A02D076D02C0775 /* Drafts.swift in Sources */,
 				EFE091001CE3DD587FC9F9A0 /* DrandDraw.swift in Sources */,
 				BFEB38F50B74F679A67F0299 /* ForumContent.swift in Sources */,
 				1097D0D18AC9AB57BB8E5FAB /* ForumImageView.swift in Sources */,

@@ -11,7 +11,7 @@
 | Markdown/GFM/ANSI/tabs/贴纸、大图与长图二维码（ui/components、ui/share） | Swift 原生渲染、媒体组件、ImageRenderer、CoreImage 及系统分享 | P0/P3 | 代码、表格、图片与节点报告分享 | 已实现块级 Markdown 解析（标题、段落、围栏代码、嵌套引用、嵌套有序/无序/任务列表、对齐表格含转义竖线、分隔线、图片）、行内格式与裸链接、含 ANSI 转义的代码块上色、HTTPS 图片缩放和链接分享。脚注、HTML 片段、删除线之外的扩展语法、tabs 组件、动画贴纸与长图/二维码分享待实现 |
 | 全站帖子/用户搜索、目录、静态页（ui/boards、data/repository） | Community/Search，URL 参数编码与降级 | P0 | +/中文、分页、站外回退 | 已实现帖子与用户搜索。分类过滤、目录、静态页与搜索回退待实现 |
 | 用户主页、动态、关注、屏蔽、资料设置（ui/hub/UserProfileScreen、data/repository/UserRepositoryImpl） | Community/Profile 与 SocialRepository | P0 | 用户分页、写接口及非本人权限 | 已实现资料页、关注与私信入口。用户动态、屏蔽和编辑资料待实现 |
-| 回复、发帖/编辑、分级、草稿、评论置顶（ui/composer、ui/topic、data/local/DraftDao） | Community/Composer、账户草稿与 CSRF | P0 | 真账号发布、编辑、拒绝与重启恢复 | 已实现发布、编辑、分级及发帖正文草稿，真实账号待验收。评论置顶、多草稿待实现 |
+| 回复、发帖/编辑、分级、草稿、评论置顶（ui/composer、ui/topic、data/local/DraftDao） | Community/Composer、账户草稿与 CSRF | P0 | 真账号发布、编辑、拒绝与重启恢复 | 已实现发布、编辑、分级，以及按场景保存的草稿（新帖、每个帖子的回复、帖子编辑、回复编辑，键名与 Android 一致，标题、正文、频道均保存，停止输入 0.7 秒后写入，关闭时落盘，提交成功后清除）。「我的 → 草稿」可查看和删除。真实账号待验收。评论置顶待实现 |
 | 图片上传、相册、删除及 EXIF/马赛克（NodeImageHostRepositoryImpl、domain/image、ui/composer） | PhotosUI、ImageIO、独立 NodeImage 客户端 | P0 | 元数据剥离、相册分页、重定向丢弃凭据 | 已实现独立 API Key、选图、清 EXIF 与上传。相册、删除与编辑打码待实现 |
 | 收藏、足迹、内容过滤（data/local、BookmarkAndHistoryRepositoryImpl、domain/filter） | Core/AccountStore、Community/Library，离线快照 | P0 | 独立账号历史、离线读取、过滤回归 | 已实现本地收藏、远端帖子收藏操作和续读。已加入有限离线快照和关键词过滤。远端收藏列表与正则规则待实现 |
 | 回复/提及/系统消息、私信图片、弹窗（InboxRepositoryImpl、ui/hub、InAppMessagePopupOverlay） | Community/Inbox、通知事件去重及前台同步 | P0 | 已读/未读、私信回执、图片与弹出规则 | 已实现消息列表、私信收发与已读操作。图片私信、未读同步弹窗待实现 |
@@ -35,6 +35,6 @@
 | LowEndTalk、聚合/翻译、海外促销（data/overseas、ui/overseas） | 独立 API 会话，保留过滤/词典 | P2 | 服务响应、促销判定、翻译与失联降级 | 待实现 |
 | 社区活动、抽奖与 drand 验奖（data/activity、domain/activity、ui/activity） | 移植抽样算法，校验链/轮次与公开输入 | P2 | 固定 drand 向量、候选过滤、结果复算 | 已实现抽奖链接解析、drand 信标与确定性复算。活动聚合、发起抽奖与本地 BLS 验签待实现 |
 | 两类小组件、深链与快捷入口（widget、domain/widget、navigation） | WidgetKit、App Intents，脱敏 App Group 快照 | P3 | iPhone/iPad 刷新、多账号与隐私 | 已实现 Widget 快照与 App Intents。长时更新与真机签名待验收 |
-| v1/v2 备份、自动恢复日志（data/backup、domain/backup） | CryptoKit + PBKDF2，文件导出、iCloud 受控同步 | P3 | Android 测试向量、错误口令、篡改、事务恢复 | 已实现 iOS 资料加密文件、账号约束、预览与事务写入。可解密 Android v2 加密文件（以 Android 自身加密类生成的向量验证），并把收藏、资产、补货监控、探针面板（令牌进入钥匙串）和全局关键词过滤合并导入。屏蔽用户、草稿、雷达规则、SSH 主机与密钥、SeekMail 本地数据、告警转发、设置等不导入，界面逐项列出。Android 完整备份导出、事务恢复日志与 iCloud 自动同步待实现 |
+| v1/v2 备份、自动恢复日志（data/backup、domain/backup） | CryptoKit + PBKDF2，文件导出、iCloud 受控同步 | P3 | Android 测试向量、错误口令、篡改、事务恢复 | 已实现 iOS 资料加密文件、账号约束、预览与事务写入。可解密 Android v2 加密文件（以 Android 自身加密类生成的向量验证），也可读取 Android 明文 v1/v2 备份，并把收藏、属于当前账号的草稿、资产、补货监控、探针面板（令牌进入钥匙串）和全局关键词过滤合并导入。屏蔽用户、雷达规则、SSH 主机与密钥、SeekMail 本地数据、告警转发、设置等不导入，界面逐项列出。Android 完整备份导出、事务恢复日志与 iCloud 自动同步待实现 |
 | 应用锁、系统分享和推送 | LocalAuthentication、ShareLink、UserNotifications/APNs | P3 | 权限/签名、拒绝时降级、锁屏隐私 | 已实现 LocalAuthentication 门禁、文本分享和本地到期提醒。真机生物识别与 APNs 待验收/实现 |
 | APK 更新（data/update、ui/update） | iOS 发行渠道更新及发布日志链接 | P3 | 版本判断、商店/TestFlight 链接及离线状态 | 待实现 |

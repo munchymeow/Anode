@@ -22,6 +22,7 @@ struct LocalBackup: Codable {
     let boards: [Board]?
     let hiddenBoards: Set<String>?
     let draft: String?
+    let drafts: [String: EditorDraft]?
     let assets: [AssetRecord]?
     let mutedTerms: [String]?
 
@@ -34,6 +35,7 @@ struct LocalBackup: Codable {
         boards = workspace.library.boards
         hiddenBoards = workspace.library.hiddenBoards
         draft = workspace.library.draft
+        drafts = workspace.library.drafts
         assets = workspace.library.assets
         mutedTerms = workspace.library.mutedTerms
     }
@@ -67,8 +69,10 @@ struct BackupView: View {
                 SecureField("备份口令", text: $password)
                 Button("导出加密备份") { Task { await export() } }.disabled(password.count < 8 || busy)
                 Button("选择备份文件") { importing = true }.disabled(busy)
-                if imported != nil {
-                    Button("校验并预览恢复") { Task { await inspect() } }.disabled(password.isEmpty || busy)
+                if let imported {
+                    let plainAndroid = AndroidBackupImport.isAndroidPayload(imported)
+                    Button(plainAndroid ? "预览 Android 明文备份" : "校验并预览恢复") { Task { await inspect() } }
+                        .disabled((password.isEmpty && !plainAndroid) || busy)
                 }
                 if busy { ProgressView() }
                 if let status { Text(status).font(.footnote) }
@@ -108,6 +112,7 @@ struct BackupView: View {
                     $0.boards = backup.boards
                     $0.hiddenBoards = backup.hiddenBoards
                     $0.draft = backup.draft
+                    $0.drafts = backup.drafts
                     $0.assets = backup.assets
                     $0.mutedTerms = backup.mutedTerms
                     $0.savedPages = nil
@@ -133,7 +138,7 @@ struct BackupView: View {
         } message: { backup in
             let summary = backup.summary
             Text("""
-                可导入 \(summary.favorites) 条收藏、\(summary.assets) 条资产、\(summary.watches) 个补货监控、\(summary.panels) 个探针面板、\(summary.mutedTerms) 个过滤词。已有记录保持不变。
+                可导入 \(summary.favorites) 条收藏、\(summary.drafts) 份草稿（仅属于当前账号的）、\(summary.assets) 条资产、\(summary.watches) 个补货监控、\(summary.panels) 个探针面板、\(summary.mutedTerms) 个过滤词。已有记录保持不变。
                 \(summary.skipped.joined(separator: "\n"))
                 """)
         }
@@ -158,7 +163,12 @@ struct BackupView: View {
         defer { busy = false }
         do {
             let passphrase = password
-            let bytes = try await Task.detached { try BackupEnvelope.open(imported, password: passphrase) }.value
+            let bytes: Data
+            if AndroidBackupImport.isAndroidPayload(imported) {
+                bytes = imported
+            } else {
+                bytes = try await Task.detached { try BackupEnvelope.open(imported, password: passphrase) }.value
+            }
             if AndroidBackupImport.isAndroidPayload(bytes) {
                 pendingAndroid = try AndroidBackupImport(payload: bytes)
                 password = ""

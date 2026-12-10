@@ -99,6 +99,9 @@ struct AccountView: View {
                 }
                 NavigationLink { LibraryView(history: false) } label: { Label("本地收藏", systemImage: "bookmark") }
                 NavigationLink { LibraryView(history: true) } label: { Label("阅读足迹", systemImage: "clock") }
+                NavigationLink { DraftsView() } label: {
+                    Label("草稿", systemImage: "square.and.pencil")
+                }
             }
             Section("数据") {
                 NavigationLink { BackupView() } label: { Label("备份与恢复", systemImage: "externaldrive") }
