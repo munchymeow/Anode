@@ -1,0 +1,17 @@
+# iOS 移植验证记录
+
+环境为 Xcode 27.2（27B52）、Swift 6.4.2、iOS 26.2 Simulator。基线为上游 `fbb329c`。当前为增量移植，功能级发布状态见 [功能矩阵](FEATURE_PARITY.md)。
+
+| 检查 | 结果 |
+| --- | --- |
+| Android 原项目 Debug 编译与回归套件 | `assembleDebug` 与 `testDebugUnitTest` 均成功。1662 个测试，2 个跳过，0 个失败。 |
+| iOS Debug 与 Widget 扩展 | Xcode 构建和 XCTest 构建通过，可安装到 Simulator。 |
+| iPhone 17 Pro 本地运行 | 最新本地 Debug 运行了 18 个测试，0 个失败。含 1 项访客导航 UI 测试与 1 项受控 OpenSSH 集成测试。 |
+| OpenSSH 受控集成 | 实际连接 loopback OpenSSH；验证第一次拒绝未知公钥、匹配指纹后认证成功、远端命令、SFTP 写读和拒绝变更指纹。 |
+| 网络与持久化 | HTML Base64、RSS、分页、403 验证页处理、查询编码、Cookie 作用域、账户隔离、Keychain、DiskStore。 |
+| 加密备份 | AES-256-GCM 往返、不同盐/随机数、错误口令及篡改拒绝；真实 iCloud Drive 手工往返待验收。 |
+| 资产与高级服务 | 估值闰年/分角舍入、探针三种协议样本、SSH 跳板路径与环检测、邮件纯文本与验证码、补货关键词与验证页检测、drand 的 JavaScript 参考向量。 |
+
+CI 对 iPhone 与 iPad 各自执行构建和测试。本机 iPad 设备启动遇到 CoreSimulator launchd 超时，因此通过 GitHub Actions 复验 iPad。首轮全局编译旗标与 SwiftSoup 旗标冲突，已修复。后续 iPad 的系统浮动标签栏在 XCTest 中暴露为不同元素类型，已改用跨尺寸的可访问性标签定位。
+
+NodeSeek 主站及 RSS 从本机直接访问返回 HTTP 403。本地协议测试不替代真实账号验收。测试过程使用一次性本机 SSH 密钥，未提交到仓库。实际探针、Seek 邮箱、Telegram Bot、NodeImage 及 Apple 真机签名仍需各服务测试环境。

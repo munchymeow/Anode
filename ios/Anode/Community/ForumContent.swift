@@ -138,8 +138,8 @@ enum ForumParser {
         }
         let authorID = memberID(post["op"])
         let floors = post["comments"].values.compactMap { comment -> Floor? in
-            guard comment["blocked"].flag != true, let index = comment["floorIndex"].integer else { return nil }
-            return Floor(id: comment["commentId"].integer ?? index, index: index,
+            guard comment["blocked"].flag != true, let index = comment["floorIndex"].integer, index >= 0 else { return nil }
+            return Floor(id: comment["commentId"].integer ?? ~index, index: index,
                          author: memberName(comment["poster"]), authorID: memberID(comment["poster"]),
                          date: comment["time"]["createdDateFormated"].string ?? comment["time"]["createdDate"].string ?? "",
                          markdown: comment["markdown"].string ?? "")

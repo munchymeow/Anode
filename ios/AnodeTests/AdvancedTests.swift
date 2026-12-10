@@ -60,6 +60,24 @@ final class AdvancedTests: XCTestCase {
         XCTAssertThrowsError(try SSHConnections.route(to: target, hosts: [jump]))
     }
 
+    func testDrandSelectionMatchesJavaScriptReference() throws {
+        let spec = try XCTUnwrap(DrawSpec("https://lucky.nodeseek.com/draw/42?time=1700000000&start=2&count=2"))
+        let entries = (0..<7).map { floor in
+            DrawEntry(floor: Int64(floor), member: Int64(floor % 3 + 1), name: "test")
+        }
+        let winners = DrandDraw.winners(entries, spec: spec, seed: "abcdef0123456789")
+        XCTAssertEqual(spec.time, 1_700_000_000_000)
+        XCTAssertEqual(winners.map(\.floor), [3, 4])
+        XCTAssertNil(DrawSpec("https://unrelated.example/draw/42?time=1700000000"))
+    }
+
+    func testRestockStockSignalsAndChallenge() throws {
+        XCTAssertEqual(try RestockClient.analyze("<main>立即购买</main>", positive: "立即购买", negative: "缺货"), .available)
+        XCTAssertEqual(try RestockClient.analyze("<main>缺货 · 立即购买</main>", positive: "立即购买", negative: "缺货"), .soldOut)
+        XCTAssertEqual(try RestockClient.analyze("<main>商品信息</main>", positive: "立即购买", negative: "缺货"), .unknown)
+        XCTAssertThrowsError(try RestockClient.analyze("<form id=challenge-form>立即购买</form>", positive: "立即购买", negative: "缺货"))
+    }
+
     func testNetworkTargetRejectsURLPathsAndAmbiguousLiterals() {
         XCTAssertEqual(NetworkTarget.domain(" IANA.ORG  "), "iana.org")
         XCTAssertNil(NetworkTarget.domain("https://iana.org/"))

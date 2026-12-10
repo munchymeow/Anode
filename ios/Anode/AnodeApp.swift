@@ -95,6 +95,7 @@ struct AccountView: View {
             }
             Section("数据") {
                 NavigationLink { BackupView() } label: { Label("备份与恢复", systemImage: "externaldrive") }
+                NavigationLink { ContentFilterView() } label: { Label("内容过滤", systemImage: "line.3.horizontal.decrease") }
                 NavigationLink { AppLockSettings() } label: { Label("应用锁", systemImage: "lock.shield") }
             }
         }

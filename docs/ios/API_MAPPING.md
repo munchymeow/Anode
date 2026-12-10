@@ -15,6 +15,9 @@ NodeSeek 原始契约以 Android `data/network/NodeSeekApiClient.kt`、`data/par
 | 汇率 | Frankfurter `/v1/latest?base=CNY`，取 CNY 交叉汇率倒数 | `ValuationView` |
 | RDAP | IANA `/rdap/dns.json` 及注册局 `/domain/{domain}` | `RDAPClient` |
 | 探针 | 哪吒 v0 `/api/v1/server/details`，v1 `/api/v1/server`，Komari `/api/nodes` 与 `/api/rpc2` | `ProbeClient` |
+| 补货与 Telegram | 商家 HTTPS 商品页前台检查；Telegram Bot API `getMe`、`getUpdates`、`sendMessage` | `RestockClient`、`TelegramClient` |
+| 抽奖 | NodeSeek `/api/content/floor-data` 与 drand 主网指定轮次信标，Swift 确定性复算 | `DrawSpec`、`DrandDraw` |
+| 投票与反应 | `/api/vote/info/{id}`、`voteforitem`、`lock/{id}`；`/api/statistics/{upvote,like,dislike}` | `PollView`、`ThreadView` |
 | SSH/SFTP | SSH 密钥交换、用户认证与 PTY / SFTP 子系统 | `SSHConnections`、`SSHTerminal`、`SFTPBrowser` |
 
-请求头与同源约束由各服务客户端负责。构造层支持原协议的编辑 CSRF 和投票/星尘签名，后者对应的页面与交互仍待迁移。未接入的接口与模式见 [功能矩阵](FEATURE_PARITY.md)。
+请求头与同源约束由各服务客户端负责。构造层支持原协议的编辑 CSRF 和投票/星尘签名。星尘界面仍待迁移。未接入的接口与模式见 [功能矩阵](FEATURE_PARITY.md)。

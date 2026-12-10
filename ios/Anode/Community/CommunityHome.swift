@@ -100,7 +100,7 @@ struct FeedView: View {
             ForEach(members, id: \.memberID) { member in
                 NavigationLink { ProfileView(id: member.memberID) } label: { Label(member.name, systemImage: "person") }
             }
-            ForEach(topics) { topic in
+            ForEach(topics.filter { !workspace.isMuted($0.title + "\n" + $0.excerpt) }) { topic in
                 if let onSelect {
                     Button { onSelect(topic) } label: { TopicRow(topic: topic) }.buttonStyle(.plain)
                 } else {

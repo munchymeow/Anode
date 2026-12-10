@@ -145,9 +145,6 @@ struct SSHEditor: View {
             try SSHConnections.vault.remove(host.id)
             workspace.updateLibrary {
                 $0.sshHosts?.removeAll { $0.id == host.id }
-                for index in ($0.sshHosts?.indices ?? 0..<0) where $0.sshHosts?[index].jump == host.id {
-                    $0.sshHosts?[index].jump = nil
-                }
             }
             if workspace.failure == nil { dismiss() }
         } catch { self.error = error.localizedDescription }

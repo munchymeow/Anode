@@ -283,6 +283,7 @@ struct ToolboxView: View {
     var body: some View {
         List {
             Section("社区服务") {
+                NavigationLink { DrandDrawView() } label: { Label("drand 验奖", systemImage: "number.square") }
                 NavigationLink { SeekMailView() } label: { Label("Seek 邮箱", systemImage: "envelope") }
             }
             Section("资产") {
@@ -290,11 +291,13 @@ struct ToolboxView: View {
                     ValuationView()
                 } label: { Label("VPS 剩余价值", systemImage: "calculator") }
                 NavigationLink { ProbePanelList() } label: { Label("探针监控", systemImage: "point.3.connected.trianglepath.dotted") }
+                NavigationLink { CarpoolView() } label: { Label("拼车分摊", systemImage: "person.3") }
                 NavigationLink { AssetLedger() } label: { Label("VPS 账本", systemImage: "server.rack") }
                 NavigationLink { RDAPView() } label: { Label("域名 RDAP", systemImage: "globe") }
                 NavigationLink { TLSInspectorView() } label: { Label("TLS 证书", systemImage: "checkmark.shield") }
             }
             Section("通知") {
+                NavigationLink { RestockView() } label: { Label("VPS 补货监控", systemImage: "bell.badge") }
                 NavigationLink { TelegramSettingsView() } label: { Label("Telegram Bot", systemImage: "paperplane") }
             }
             Section("网络") {

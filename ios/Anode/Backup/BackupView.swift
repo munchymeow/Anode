@@ -23,6 +23,7 @@ struct LocalBackup: Codable {
     let hiddenBoards: Set<String>?
     let draft: String?
     let assets: [AssetRecord]?
+    let mutedTerms: [String]?
 
     @MainActor init(workspace: Workspace) {
         source = "Anode iOS"
@@ -34,6 +35,7 @@ struct LocalBackup: Codable {
         hiddenBoards = workspace.library.hiddenBoards
         draft = workspace.library.draft
         assets = workspace.library.assets
+        mutedTerms = workspace.library.mutedTerms
     }
 
     func verify(destination: Int64?) throws {
@@ -106,6 +108,8 @@ struct BackupView: View {
                     $0.hiddenBoards = backup.hiddenBoards
                     $0.draft = backup.draft
                     $0.assets = backup.assets
+                    $0.mutedTerms = backup.mutedTerms
+                    $0.savedPages = nil
                 }
                 if workspace.failure == nil { status = "恢复完成。" }
                 imported = nil

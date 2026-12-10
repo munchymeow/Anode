@@ -22,6 +22,9 @@ struct LocalLibrary: Codable {
     var assets: [AssetRecord]?
     var sshHosts: [SSHHost]?
     var panels: [ProbePanel]?
+    var savedPages: [Int64: ThreadPage]?
+    var mutedTerms: [String]?
+    var watches: [StockWatch]?
     var boards: [Board]?
     var hiddenBoards: Set<String>?
 }
@@ -149,12 +152,26 @@ final class Workspace {
         }
     }
 
-    func favorite(_ topic: Topic) {
+    func isMuted(_ text: String) -> Bool {
+        (library.mutedTerms ?? []).contains { text.localizedCaseInsensitiveContains($0) }
+    }
+
+    func favorite(_ topic: Topic, page: ThreadPage? = nil) {
         updateLibrary {
             if $0.favorites.contains(where: { $0.id == topic.id }) {
                 $0.favorites.removeAll { $0.id == topic.id }
+                $0.savedPages?[topic.id] = nil
             } else {
                 $0.favorites.insert(topic, at: 0)
+                if let page, page.floors.reduce(0, { $0 + $1.markdown.utf8.count }) <= 300_000 {
+                    var pages = $0.savedPages ?? [:]
+                    if pages.count >= 30 && pages[topic.id] == nil,
+                       let oldest = $0.favorites.reversed().first(where: { pages[$0.id] != nil }) {
+                        pages[oldest.id] = nil
+                    }
+                    pages[topic.id] = page
+                    $0.savedPages = pages
+                }
             }
         }
     }

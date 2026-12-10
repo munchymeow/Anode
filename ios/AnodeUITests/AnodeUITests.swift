@@ -20,6 +20,8 @@ final class AnodeUITests: XCTestCase {
         XCTAssertTrue(app.textFields["续费金额"].waitForExistence(timeout: 5))
     }
 
+    @MainActor
+
     private func tab(_ label: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }

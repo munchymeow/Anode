@@ -14,6 +14,14 @@ struct ThreadView: View {
     @State private var loading = false
     @State private var collected: Bool?
     @State private var changingCollection = false
+    @State private var selectedReaction: Reaction?
+    @State private var reactionBusy = false
+
+    private struct Reaction {
+        let floor: Floor
+        let segment: String
+        let title: String
+    }
     @State private var jump = false
     @State private var targetPage = 1
     @State private var targetFloor = ""
@@ -27,6 +35,9 @@ struct ThreadView: View {
                 Section {
                     Text(loaded?.topic.title ?? topic.title).font(.title2.bold())
                     if let error { Label(error, systemImage: "exclamationmark.triangle").font(.footnote) }
+                    if workspace.library.savedPages?[topic.id] != nil, error != nil && loaded != nil {
+                        Label("本地收藏快照", systemImage: "internaldrive").font(.caption).foregroundStyle(.secondary)
+                    }
                     if loaded == nil && !topic.excerpt.isEmpty { Text(topic.excerpt).foregroundStyle(.secondary) }
                     if loading { ProgressView() }
                 }
@@ -56,12 +67,23 @@ struct ThreadView: View {
                         .padding(.vertical, 8)
                         .id(floor.index)
                         .contextMenu {
-                            if floor.authorID != nil && floor.authorID == workspace.account?.identity.memberID {
+                            if floor.authorID != nil && floor.authorID == workspace.account?.identity.memberID && (floor.index == 0 || floor.id > 0) {
                                 Button("编辑", systemImage: "pencil") {
                                     editor = floor.index == 0
                                         ? .editTopic(loaded.topic, floor.markdown, loaded.rank)
                                         : .editReply(topic.id, floor.id, floor.markdown)
                                 }
+                            }
+                            if workspace.account != nil, floor.id > 0 {
+                                Button("点赞", systemImage: "hand.thumbsup") {
+                                    selectedReaction = Reaction(floor: floor, segment: "upvote", title: "点赞")
+                                }.disabled(reactionBusy)
+                                Button("加鸡腿", systemImage: "gift") {
+                                    selectedReaction = Reaction(floor: floor, segment: "like", title: "加鸡腿")
+                                }.disabled(reactionBusy)
+                                Button("反对", systemImage: "hand.thumbsdown") {
+                                    selectedReaction = Reaction(floor: floor, segment: "dislike", title: "反对")
+                                }.disabled(reactionBusy)
                             }
                             if !loaded.locked {
                                 Button("回复此楼", systemImage: "arrowshape.turn.up.left") {
@@ -118,7 +140,7 @@ struct ThreadView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button(saved ? "移除本地收藏" : "保存到本地收藏", systemImage: saved ? "bookmark.slash" : "bookmark") {
-                        workspace.favorite(loaded?.topic ?? topic)
+                        workspace.favorite(loaded?.topic ?? topic, page: loaded)
                     }
                     if let collected, workspace.account != nil {
                         Button(collected ? "取消站点收藏" : "添加站点收藏", systemImage: "star") {
@@ -135,6 +157,11 @@ struct ThreadView: View {
             ComposerView(mode: mode) { Task { await load(loaded?.page ?? 1) } }
         }
         .sheet(isPresented: $login) { LoginView() }
+        .confirmationDialog("确认执行楼层操作？", isPresented: Binding(
+            get: { selectedReaction != nil }, set: { if !$0 { selectedReaction = nil } }),
+            titleVisibility: .visible, presenting: selectedReaction) { action in
+                Button(action.title + " #\(action.floor.index)") { Task { await react(action) } }
+            }
         .sheet(isPresented: $jump) {
             NavigationStack {
                 Form {
@@ -156,7 +183,8 @@ struct ThreadView: View {
     }
 
     private func visibleFloors(_ page: ThreadPage) -> [Floor] {
-        var result = onlyAuthor ? page.floors.filter { $0.authorID == page.authorID } : page.floors
+        let visible = page.floors.filter { !workspace.isMuted($0.markdown) }
+        var result = onlyAuthor ? visible.filter { $0.authorID == page.authorID } : visible
         if reversed { result.reverse() }
         return result
     }
@@ -166,6 +194,10 @@ struct ThreadView: View {
         let generation = workspace.generation
         loading = true
         error = nil
+        if loaded == nil, let saved = workspace.library.savedPages?[topic.id] {
+            loaded = saved
+            scrollToFloor = floor ?? saved.floors.first?.index
+        }
         defer { loading = false }
         do {
             let result = try await workspace.community.thread(topic.id, page: page)
@@ -179,6 +211,18 @@ struct ThreadView: View {
             guard generation == workspace.generation else { return }
             self.error = error.localizedDescription
         }
+    }
+
+    private func react(_ action: Reaction) async {
+        guard !reactionBusy else { return }
+        reactionBusy = true
+        defer { reactionBusy = false }
+        do {
+            try await workspace.community.write("/api/statistics/\(action.segment)",
+                                                ["commentId": .integer(action.floor.id), "action": .string("add")],
+                                                referer: "/post-\(topic.id)-1")
+            await load(loaded?.page ?? 1, floor: action.floor.index)
+        } catch { self.error = error.localizedDescription }
     }
 
     private func collection(_ next: Bool) async {
@@ -196,6 +240,7 @@ struct ThreadView: View {
 struct MarkdownBody: View {
     let markdown: String
     @State private var viewing: Photo?
+    @State private var vote: PollPlayback?
 
     private struct Photo: Identifiable {
         let url: URL
@@ -252,8 +297,13 @@ struct MarkdownBody: View {
             }
         }
         .sheet(item: $viewing) { ForumImageView(url: $0.url) }
+        .sheet(item: $vote) { PollView(poll: $0) }
         .environment(\.openURL, OpenURLAction { url in
-            ["https", "http"].contains(url.scheme?.lowercased() ?? "") ? .systemAction : .discarded
+            if let poll = PollPlayback(url) {
+                vote = poll
+                return .handled
+            }
+            return ["https", "http"].contains(url.scheme?.lowercased() ?? "") ? .systemAction : .discarded
         })
     }
 

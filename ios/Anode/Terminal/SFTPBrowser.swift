@@ -1,4 +1,5 @@
 @preconcurrency import Citadel
+import Logging
 import NIO
 import SwiftUI
 import UniformTypeIdentifiers
@@ -57,7 +58,9 @@ struct SFTPBrowser: View {
         }
         .task {
             do {
-                sftp = try await client.openSFTP()
+                var logger = Logger(label: "org.munchymeow.anode.sftp")
+                logger.logLevel = .critical
+                sftp = try await client.openSFTP(logger: logger)
                 await list(".")
             } catch {
                 busy = false
