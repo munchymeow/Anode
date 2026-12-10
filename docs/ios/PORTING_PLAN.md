@@ -15,7 +15,7 @@ Android 为单 Gradle 应用模块。Compose 由 `NodePulseNavHost` 驱动，Vie
 - WebKit 独立临时数据仓完成手动登录，含用户完成 2FA 和安全验证。登录域 Cookie 和 User-Agent 经账户验证后写入 Keychain，凭据在账户移除时删除。账户的本地记录使用独立标识，缓存、收藏、草稿、消息和设置不可跨槽读取。
 - 首批少量低关系数据采用可版本化、原子写入的保护文件。带索引的消息、记录和资产集合迁移至 SQLite 或 SwiftData，采用显式版本/迁移测试。密钥留在 Keychain，CryptoKit 用于 AES-256-GCM，CommonCrypto 用于 Android v2 PBKDF2-HMAC-SHA256 兼容。备份默认排除会话、SSH 密钥和外部 Token，仅对显式选择且加密的字段提供恢复。恢复先验证后事务提交。
 - iOS 前台轮询受 scene 生命周期约束。BGTaskScheduler 机会性刷新，UserNotifications 处理本地提醒，持续监控优先由用户自有 VPS 运行。APNs 依赖签名配置及服务端。WidgetKit 通过 App Group 读取脱敏快照，App Intents 暴露打开频道、检查状态等短操作。
-- SSH 评估 libssh2（C XCFramework，支持 SFTP / known-hosts）与 SwiftNIO SSH（Swift API，需要另配 SFTP）；统一 PTY、SFTP、转发和指纹契约。接入前验证实际设备架构、许可、私钥格式、跳板、拒绝变更指纹、取消和中断。不由 UI 实现协议。
+- SSH 评估 libssh2（C XCFramework，支持 SFTP / known-hosts）与 SwiftNIO SSH（Swift API，需要另配 SFTP）。统一 PTY、SFTP、转发和指纹契约。接入前验证实际设备架构、许可、私钥格式、跳板、拒绝变更指纹、取消和中断。不由 UI 实现协议。
 - 测机通过 Network.framework 测 TCP，用系统支持的 ICMP/UDP 路径实测验证。保留用户主动选择的远端 traceroute 与 iperf3，系统网络策略无法保证绕过 VPN 时标明实际路径。
 
 ## 原生体验
@@ -27,11 +27,11 @@ Android 为单 Gradle 应用模块。Compose 由 `NodePulseNavHost` 驱动，Vie
 | 里程碑 | 依赖与交付 | 验收 |
 | --- | --- | --- |
 | M0 审计与仓库 | 固定基线，配置 fork/upstream 和 feature/ios-port，提交 docs/ios | 基线 hash、功能矩阵、协议和 Android 差异可追溯 |
-| M1 社区核心 | Core、Community、Anode.xcodeproj；RSS/HTML、帖子、搜索、手动登录、多账号、草稿/读史；再接内容操作、图片、消息和社区工具 | URLProtocol、解析回归、会话隔离、真实站点手测和 iPhone/iPad UI 测试 |
-| M2 资产与测机 | Assets 和 Benchmarks 依赖 Core；移植估值/汇率、账本、RDAP/TLS、探针、测机与分享 | 对照 Kotlin 金额和日期向量、独立探针协议样本、受控 iperf/路由与 TLS 服务 |
-| M3 高级服务 | Terminal、Mail、Monitoring 依赖 Core 与 Assets；先 TOFU/PTY/SFTP，再部署守护；邮箱、活动、海外情报可独立并行 | 本地测试 SSH 服务、主机轮换、多跳、SFTP；受控邮件与推送；部署/停止/回滚和本地兜底 |
-| M4 安全与系统能力 | Backup、Widgets、Intents、AppLock、Notifications；CI、文档与真实设备签名 | 跨平台备份样本、密码错误/篡改回滚、iPhone/iPad UI、授权撤销与小组件刷新 |
-| M5 联调 | 补齐功能矩阵并发布 Simulator Debug 构件 | 按矩阵逐项确认，记录 live、fixture、平台替代和外部阻塞；确认 Android 未变且原构建链可用 |
+| M1 社区核心 | Core、Community、Anode.xcodeproj。RSS/HTML、帖子、搜索、手动登录、多账号、草稿/读史。再接内容操作、图片、消息和社区工具 | URLProtocol、解析回归、会话隔离、真实站点手测和 iPhone/iPad UI 测试 |
+| M2 资产与测机 | Assets 和 Benchmarks 依赖 Core。移植估值/汇率、账本、RDAP/TLS、探针、测机与分享 | 对照 Kotlin 金额和日期向量、独立探针协议样本、受控 iperf/路由与 TLS 服务 |
+| M3 高级服务 | Terminal、Mail、Monitoring 依赖 Core 与 Assets。先 TOFU/PTY/SFTP，再部署守护。邮箱、活动、海外情报可独立并行 | 本地测试 SSH 服务、主机轮换、多跳、SFTP。受控邮件与推送。部署/停止/回滚和本地兜底 |
+| M4 安全与系统能力 | Backup、Widgets、Intents、AppLock、Notifications。CI、文档与真实设备签名 | 跨平台备份样本、密码错误/篡改回滚、iPhone/iPad UI、授权撤销与小组件刷新 |
+| M5 联调 | 补齐功能矩阵并发布 Simulator Debug 构件 | 按矩阵逐项确认，记录 live、fixture、平台替代和外部阻塞。确认 Android 未变且原构建链可用 |
 
 关注账户切换、并发重试、前后台状态、网络离线、过期会话、站点格式变化、第三方配额、远端命令取消和敏感信息脱敏。各里程碑完成独立提交。GitHub Actions 只在 iOS 路径变化时构建和运行 XCTest 与代码检查。
 
@@ -39,9 +39,9 @@ Android 为单 Gradle 应用模块。Compose 由 `NodePulseNavHost` 驱动，Vie
 
 | 缺口 | 改动位置与前置依赖 | 验收方式 |
 | --- | --- | --- |
-| 社区创作与资料 | 在 `Community` 补齐 NodeImage 账户相册、图像马赛克、多草稿和 Android 社区工具；账户会话可用后接入账簿、邀请码与内容操作 | 双账户测试环境比较写入结果、幂等与权限错误；使用真实 NodeImage 相册和附件回环 |
+| 社区创作与资料 | 在 `Community` 补齐 NodeImage 账户相册、图像马赛克、多草稿和 Android 社区工具。账户会话可用后接入账簿、邀请码与内容操作 | 双账户测试环境比较写入结果、幂等与权限错误。使用真实 NodeImage 相册和附件回环 |
 | 测机与资产 | 在 `Assets` 实现 iperf3 控制/数据通道和基线，受控 VPS 提供回程 traceroute，再接流量模型和 PNG 分享 | Android 向量与已知 iperf3 服务对照，检查取消后释放套接字、并发功耗、报告脱敏 |
 | SSH 终端 | 在 `Terminal` 接入 VT 网格渲染、终端尺寸同步、多跳实际测试、探针终端适配 | 对照终端录制数据，使用独立哪吒 v1/Komari 面板验证鉴权、断线和重连 |
-| 邮箱与聚合 | 在 `Mail` 补齐附件、批量与本地标签，再接 OTP 短期监听和账单入库；建立独立活动/LET 客户端，复用 Android DTO、签名契约、ETag | 真实服务测试账号加离线响应样本，检查标签和缓存分槽、附件上限与写入账本的一致性 |
-| 云端监控 | 在 `Monitoring` 以已验证 SSH/SFTP 为传输，映射两套守护状态与管理协议；实现显式部署、更新和卸载。前台刷新保留系统站点验证流程 | 用用户授权 VPS 覆盖部署失败清理、启停、断线、重复事件、重回本机后的抑制解除与秘密轮换 |
-| 备份与系统 | 在 `Backup` 添加 Android v1/v2 载荷迁移与报告，默认不导入凭据。用签名后的真机配置 APNs、App Group 和 iCloud | 独立的跨平台样本和恢复回滚测试；真机检查推送注册、权限撤销与小组件更新 |
+| 邮箱与聚合 | 在 `Mail` 补齐附件、批量与本地标签，再接 OTP 短期监听和账单入库。建立独立活动/LET 客户端，复用 Android DTO、签名契约、ETag | 真实服务测试账号加离线响应样本，检查标签和缓存分槽、附件上限与写入账本的一致性 |
+| 云端监控 | 在 `Monitoring` 以已验证 SSH/SFTP 为传输，映射两套守护状态与管理协议。实现显式部署、更新和卸载。前台刷新保留系统站点验证流程 | 用用户授权 VPS 覆盖部署失败清理、启停、断线、重复事件、重回本机后的抑制解除与秘密轮换 |
+| 备份与系统 | 在 `Backup` 添加 Android v1/v2 载荷迁移与报告，默认不导入凭据。用签名后的真机配置 APNs、App Group 和 iCloud | 独立的跨平台样本和恢复回滚测试。真机检查推送注册、权限撤销与小组件更新 |

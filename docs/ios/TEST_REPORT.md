@@ -8,13 +8,14 @@
 | iOS Debug 与 Widget 扩展 | Xcode 构建和 XCTest 构建通过，可安装到 Simulator。 |
 | iPhone 17 Pro 本地运行 | 最新本地 Debug 运行了 18 个测试，0 个失败。含 1 项访客导航 UI 测试与 1 项受控 OpenSSH 集成测试。 |
 | iPad（A16）本地运行 | 在新建的 iPad QA 设备完成运行与原生标签导航测试。17 个通过，1 个本机 SSH 专用测试按配置跳过，0 个失败。 |
-| OpenSSH 受控集成 | 实际连接 loopback OpenSSH；验证第一次拒绝未知公钥、匹配指纹后认证成功、远端命令、SFTP 写读和拒绝变更指纹。 |
+| GitHub iPad Air（M4）自动化 | iOS 26.5。修复标签导航后 17 项通过、1 项本机 SSH 专用测试按配置跳过，0 项失败。 |
+| OpenSSH 受控集成 | 实际连接 loopback OpenSSH。验证第一次拒绝未知公钥、匹配指纹后认证成功、远端命令、SFTP 写读和拒绝变更指纹。 |
 | 网络与持久化 | HTML Base64、RSS、分页、403 验证页处理、查询编码、Cookie 作用域、账户隔离、Keychain、DiskStore。 |
-| 加密备份 | AES-256-GCM 往返、不同盐/随机数、错误口令及篡改拒绝；真实 iCloud Drive 手工往返待验收。 |
+| 加密备份 | AES-256-GCM 往返、不同盐/随机数、错误口令及篡改拒绝。真实 iCloud Drive 手工往返待验收。 |
 | 资产与高级服务 | 估值闰年/分角舍入、探针三种协议样本、SSH 跳板路径与环检测、邮件纯文本与验证码、补货关键词与验证页检测、drand 的 JavaScript 参考向量。 |
 
-CI 对 iPhone 与 iPad 各自执行构建和测试。既有 iPad 设备启动曾触发 CoreSimulator launchd 超时，随后新建 iPad（A16）模拟器完成验证。首轮全局编译旗标与 SwiftSoup 旗标冲突，已修复。后续 iPad 的系统浮动标签栏在 XCTest 中暴露为不同元素类型，已改用跨尺寸的可访问性标签定位。添加 iPad 四方向配置后重新构建、打包并通过 iPad 界面回归。
+CI 对 iPhone 与 iPad 各自执行构建和测试。既有 iPad 设备启动曾触发 CoreSimulator launchd 超时，随后新建 iPad（A16）模拟器完成验证。首轮全局编译旗标与 SwiftSoup 旗标冲突，已修复。后续 iPad 的系统浮动标签栏在 XCTest 中暴露为不同元素类型，新版将应用路由与标签选中状态独立保存，测试使用可见标签的中心坐标并确认进入目标页。添加 iPad 四方向配置后重新构建、打包并通过 iPad 界面回归。最新导航修改也在本机 iPhone 和 iPad 复验。
 
-NodeSeek 主站及 RSS 从本机直接访问返回 HTTP 403。本地协议测试不替代真实账号验收。测试过程使用一次性本机 SSH 密钥，未提交到仓库。实际探针、Seek 邮箱、Telegram Bot、NodeImage 及 Apple 真机签名仍需各服务测试环境。
+NodeSeek 主站及 RSS 从本机直接访问返回 HTTP 403。GitHub iPad runner 的界面录制显示公开 RSS 已加载。本地协议测试不替代真实账号验收。测试过程使用一次性本机 SSH 密钥，未提交到仓库。实际探针、Seek 邮箱、Telegram Bot、NodeImage 及 Apple 真机签名仍需各服务测试环境。
 
-本机 `xcodebuild analyze` 通过。模拟器 Debug ZIP 经过 ZIP 完整性校验，App 经过包含 Widget 的递归签名验证。最新分支的 [iOS workflow](https://github.com/munchymeow/Anode/actions/runs/48466636075) 与本地测试分别记录。
+本机 `xcodebuild analyze` 通过。模拟器 Debug ZIP 经过 ZIP 完整性校验，App 经过包含 Widget 的递归签名验证。[原生导航修复的 CI](https://github.com/munchymeow/Anode/actions/runs/48468468211) 与本地测试分别记录。交付 ZIP 使用独立 Debug 构建，Widget 已嵌入，XCTest 宿主插件未进入安装包。

@@ -45,6 +45,9 @@ jobs:
           git diff --check HEAD^ HEAD
           xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
             -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData analyze build
+      - name: Package iPhone simulator build
+        if: success() && matrix.family == 'iPhone'
+        run: ditto -c -k --norsrc --keepParent ios/DerivedData/Build/Products/Debug-iphonesimulator/Anode.app "$RUNNER_TEMP/Anode-Simulator-Debug.zip"
       - name: Run unit and UI tests
         timeout-minutes: 12
         run: |
@@ -58,9 +61,6 @@ jobs:
           name: anode-${{ matrix.family }}-xcresult
           path: ${{ runner.temp }}/Anode.xcresult
           if-no-files-found: ignore
-      - name: Package iPhone simulator build
-        if: success() && matrix.family == 'iPhone'
-        run: ditto -c -k --keepParent ios/DerivedData/Build/Products/Debug-iphonesimulator/Anode.app "$RUNNER_TEMP/Anode-Simulator-Debug.zip"
       - name: Upload iPhone simulator build
         if: success() && matrix.family == 'iPhone'
         uses: actions/upload-artifact@v4
