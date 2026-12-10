@@ -8,10 +8,9 @@ struct SSHTerminal: View {
     @Environment(\.scenePhase) private var scenePhase
     let hostID: UUID
     @State private var clients: [SSHClient] = []
-    @State private var writer: TerminalInput?
+    @State private var terminal = TerminalSession()
     @State private var session: Task<Void, Never>?
-    @State private var output = ""
-    @State private var line = ""
+    @State private var focusRequest = 0
     @State private var error: String?
     @State private var approval: Approval?
     @State private var editor: SSHHost?
@@ -28,25 +27,13 @@ struct SSHTerminal: View {
     var body: some View {
         VStack(spacing: 0) {
             if let error { Label(error, systemImage: "exclamationmark.triangle").font(.footnote).padding() }
-            ScrollViewReader { reader in
-                ScrollView {
-                    Text(output)
-                        .font(.system(.footnote, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .id("end")
-                }
-                .onChange(of: output) { reader.scrollTo("end", anchor: .bottom) }
+            GeometryReader { proxy in
+                surface
+                    .onAppear { fit(proxy.size) }
+                    .onChange(of: proxy.size) { _, size in fit(size) }
             }
-            if writer != nil {
-                HStack {
-                    TextField("终端输入", text: $line).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .font(.system(.body, design: .monospaced)).onSubmit(submit)
-                    Button("中断", systemImage: "stop.circle") { send("\u{03}") }.labelStyle(.iconOnly)
-                    Button("发送", systemImage: "return", action: submit).labelStyle(.iconOnly)
-                }
-                .padding().background(.bar)
+            if terminal.connected {
+                keyBar
             } else if session == nil {
                 Button("连接", systemImage: "terminal") { session = Task { await run() } }
                     .buttonStyle(.borderedProminent).padding().disabled(host == nil)
@@ -61,6 +48,9 @@ struct SSHTerminal: View {
             }
             if !clients.isEmpty {
                 Button("SFTP 文件", systemImage: "folder") { showFiles = true }
+            }
+            Button("复制终端文本", systemImage: "doc.on.doc") {
+                UIPasteboard.general.string = terminal.emulator.plainText()
             }
         }
         .sheet(item: $editor) { SSHEditor(host: $0) }
@@ -82,6 +72,7 @@ struct SSHTerminal: View {
         } message: { key in
             Text("\(key.name)\n\(key.fingerprint)\n请与服务端管理者提供的指纹核对。保存后手动重新连接。")
         }
+        .onChange(of: terminal.connected) { _, connected in if connected { focusRequest += 1 } }
         .onDisappear(perform: disconnect)
         .onChange(of: scenePhase) { _, value in if value == .background { disconnect() } }
     }
@@ -89,27 +80,44 @@ struct SSHTerminal: View {
     private func run() async {
         defer { session = nil }
         guard let host else { return }
-        output = ""
         error = nil
+        terminal.start(columns: terminal.columns, rows: terminal.rows)
         do {
             let connected = try await SSHConnections.connect(to: host, hosts: workspace.library.sshHosts ?? [])
             clients = connected
             guard let client = connected.last else { throw TerminalError.disconnected }
-            defer { clients = []; writer = nil }
+            defer { clients = []; terminal.detach() }
             do {
                 let request = SSHChannelRequestEvent.PseudoTerminalRequest(
-                    wantReply: true, term: "dumb", terminalCharacterWidth: 80, terminalRowHeight: 24,
-                    terminalPixelWidth: 0, terminalPixelHeight: 0, terminalModes: .init([.ECHO: 1])
+                    wantReply: true, term: "xterm-256color", terminalCharacterWidth: terminal.columns,
+                    terminalRowHeight: terminal.rows, terminalPixelWidth: 0, terminalPixelHeight: 0,
+                    terminalModes: .init([.ECHO: 1])
                 )
+                let terminal = self.terminal
                 try await client.withPTY(request) { @Sendable inbound, outbound in
                     let input = TerminalInput(writer: outbound)
-                    await MainActor.run { self.writer = input }
+                    let (messages, queue) = AsyncStream<PTYMessage>.makeStream()
+                    let pump = Task {
+                        for await message in messages {
+                            switch message {
+                            case .text(let text): try? await input.send(text)
+                            case .resize(let columns, let rows): try? await input.resize(columns: columns, rows: rows)
+                            }
+                        }
+                    }
+                    defer { pump.cancel(); queue.finish() }
+                    await MainActor.run {
+                        terminal.attach(
+                            output: { text in queue.yield(.text(text)) },
+                            resized: { columns, rows in queue.yield(.resize(columns, rows)) }
+                        )
+                    }
                     for try await data in inbound {
                         try Task.checkCancellation()
                         switch data {
                         case .stdout(let buffer), .stderr(let buffer):
-                            let text = String(decoding: buffer.readableBytesView, as: UTF8.self)
-                            await self.append(text)
+                            let bytes = Array(buffer.readableBytesView)
+                            await MainActor.run { terminal.receive(bytes) }
                         }
                     }
                 }
@@ -127,26 +135,50 @@ struct SSHTerminal: View {
         }
     }
 
-    private func append(_ text: String) {
-        let clean = text.replacingOccurrences(of: #"\x1B\[[0-?]*[ -/]*[@-~]"#, with: "", options: .regularExpression)
-        output.append(clean.filter { $0 == "\n" || $0 == "\t" || !$0.unicodeScalars.contains(where: {
-            CharacterSet.controlCharacters.contains($0)
-        }) })
-        if output.count > 80_000 { output = String(output.suffix(48_000)) }
+    private var surface: some View {
+        TerminalScreenView(terminal: terminal)
+            .contentShape(Rectangle())
+            .onTapGesture { focusRequest += 1 }
+            .background(TerminalKeyboard(session: terminal, focusRequest: focusRequest).frame(width: 1, height: 1))
     }
 
-    private func submit() {
-        let value = line
-        line = ""
-        send(value + "\n")
-    }
-
-    private func send(_ line: String) {
-        guard let writer else { return }
-        Task {
-            do { try await writer.send(line) }
-            catch { self.error = "终端输入发送失败。" }
+    private var keyBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                keyButton("Esc") { terminal.press(.escape) }
+                keyButton("Tab") { terminal.press(.tab) }
+                Button("Ctrl") { terminal.controlLatched.toggle() }
+                    .buttonStyle(.borderedProminent).tint(terminal.controlLatched ? .orange : .gray)
+                keyButton("^C") { terminal.output?("\u{03}") }
+                keyButton("^D") { terminal.output?("\u{04}") }
+                keyButton("↑") { terminal.press(.up) }
+                keyButton("↓") { terminal.press(.down) }
+                keyButton("←") { terminal.press(.left) }
+                keyButton("→") { terminal.press(.right) }
+                keyButton("Home") { terminal.press(.home) }
+                keyButton("End") { terminal.press(.end) }
+                keyButton("PgUp") { terminal.press(.pageUp) }
+                keyButton("PgDn") { terminal.press(.pageDown) }
+                ForEach(["|", "~", "/", "-", "_", "\\"], id: \.self) { symbol in
+                    keyButton(symbol) { terminal.type(symbol) }
+                }
+                keyButton("粘贴") { if let text = UIPasteboard.general.string { terminal.paste(text) } }
+                Button("键盘", systemImage: "keyboard") { focusRequest += 1 }.buttonStyle(.bordered)
+            }
+            .padding(.horizontal).padding(.vertical, 8)
         }
+        .background(.bar)
+    }
+
+    private func keyButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action).buttonStyle(.bordered).font(.system(.callout, design: .monospaced))
+    }
+
+    private func fit(_ size: CGSize) {
+        let columns = Int((size.width - TerminalScreenView.inset * 2) / TerminalScreenView.metrics.width)
+        let rows = Int(size.height / TerminalScreenView.metrics.height)
+        guard columns >= 10, rows >= 3 else { return }
+        terminal.resize(columns: columns, rows: rows)
     }
 
     private func disconnect() {
@@ -154,14 +186,22 @@ struct SSHTerminal: View {
         showFiles = false
         let live = clients
         clients = []
-        writer = nil
+        terminal.detach()
         Task { await SSHConnections.close(live) }
     }
 }
 
 
+private enum PTYMessage: Sendable {
+    case text(String)
+    case resize(Int, Int)
+}
+
 // Citadel's writer contains only a thread-safe NIO Channel.
 private struct TerminalInput: @unchecked Sendable {
     let writer: TTYStdinWriter
-    func send(_ line: String) async throws { try await writer.write(ByteBuffer(string: line)) }
+    func send(_ text: String) async throws { try await writer.write(ByteBuffer(string: text)) }
+    func resize(columns: Int, rows: Int) async throws {
+        try await writer.changeSize(cols: columns, rows: rows, pixelWidth: 0, pixelHeight: 0)
+    }
 }

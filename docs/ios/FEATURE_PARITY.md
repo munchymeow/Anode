@@ -25,7 +25,7 @@
 | ICMP Ping、TCPing 与物理网卡（data/netbench） | Network.framework 与系统 ICMP 能力，限制需实测 | P1 | 受控主机、超时、链路选择和取消 | 已实现 TCP 建连时延、取消、成功率。ICMP 与物理网卡选择待实现 |
 | iperf3 并发、预热与双向 traceroute（Iperf3ClientRunner、TracerouteRunner、ReverseTracerouteCodec） | Swift 套接字和用户授权远端诊断 | P1 | 吞吐和服务端对齐，路径退化说明 | 待实现 |
 | IP 鉴定、脱敏报告、历史与购入基线（IpIntelligenceClient、domain/netbench、domain/baseline、ui/netbench） | API 兼容、ImageRenderer 和历史 | P1 | IP 隐私、Before/After 指标及发帖联动 | 待实现 |
-| SSH 保险库、探针同步、跳板、PTY、自适应 ANSI、脚本与 NodeQuality 格式（data/ssh、domain/ssh、ui/ssh） | libssh2 或 SwiftNIO。Keychain 与 TOFU | P2 | 指纹变更拒绝、多跳、键盘/尺寸和隐私 | 已实现 Keychain、OpenSSH Ed25519/RSA、多跳路径、指纹确认、交互 PTY 文本视图。本机 OpenSSH 测试通过。完整 ANSI、同步与脚本报告待实现 |
+| SSH 保险库、探针同步、跳板、PTY、自适应 ANSI、脚本与 NodeQuality 格式（data/ssh、domain/ssh、ui/ssh） | libssh2 或 SwiftNIO。Keychain 与 TOFU | P2 | 指纹变更拒绝、多跳、键盘/尺寸和隐私 | 已实现 Keychain、OpenSSH Ed25519/RSA、多跳路径、指纹确认。终端使用 xterm-256color 的 PTY，内置 VT 模拟器（SGR 16/256/真彩、光标定位、擦除、滚动区、备用屏幕、宽字符、DSR 回复、应用光标键、括号粘贴），按视图大小同步 PTY 尺寸，支持软硬键盘、Ctrl 粘滞、方向键、功能键、粘贴与文本复制。本机 OpenSSH 的 PTY 输出已通过模拟器验证。鼠标上报、选区拖选、字体设置、会话恢复、同步与脚本报告待实现 |
 | SFTP 上传下载和探针终端 WebSocket（JschSftpClient、ProbePanelTerminalClient） | 文件导入导出、URLSession.WebSocketTask | P2 | 权限/中断、大文件、安全的 WebSocket 鉴权链 | 已实现列表、新建目录及有限大小上传下载，本机 OpenSSH 测试通过。探针 WebSocket 终端待实现 |
 | Seek 邮箱、API Key、标签、批量、隐私阅读与附件（data/mail、ui/mail） | 独立网络，HTML 消毒、本地标签与附件导出 | P2 | 无跨域 Cookie、禁脚本和跟踪资源、读写流 | 已实现独立 API Key、邮箱筛选、搜索分页与纯文本隐私阅读。附件、标签及批量操作待实现 |
 | OTP 与账单入库（domain/mail、notifications） | 移植提取，前台/远端选用，系统通知 action | P2 | 中英验证码、过期与去重，默认隐藏通知内容 | 已实现中英文 OTP 提取与限时复制。守望与邮件账单识别入库待实现 |

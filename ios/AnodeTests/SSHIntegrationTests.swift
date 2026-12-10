@@ -1,10 +1,75 @@
 @preconcurrency import Citadel
 import Foundation
 import NIO
+import NIOSSH
 import XCTest
 @testable import Anode
 
+private final class EmulatorBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var emulator = TerminalEmulator(columns: 80, rows: 24)
+
+    func feed(_ bytes: [UInt8]) {
+        lock.lock()
+        emulator.feed(bytes)
+        lock.unlock()
+    }
+
+    var snapshot: TerminalEmulator {
+        lock.lock()
+        defer { lock.unlock() }
+        return emulator
+    }
+}
+
 final class SSHIntegrationTests: XCTestCase {
+    @MainActor
+    func testPTYSessionRendersThroughTerminalEmulator() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let user = environment["ANODE_TEST_SSH_USER"],
+              let key = environment["ANODE_TEST_SSH_KEY"],
+              let port = UInt16(environment["ANODE_TEST_SSH_PORT"] ?? "") else {
+            throw XCTSkip("Set ANODE_TEST_SSH_* for the local OpenSSH integration test.")
+        }
+        var host = SSHHost(name: "local OpenSSH", address: "127.0.0.1", port: port, username: user, keyFile: true)
+        defer { try? SSHConnections.vault.remove(host.id) }
+        try SSHConnections.vault.write(JSONEncoder().encode(SSHSecret(password: "", privateKey: key)), for: host.id)
+        do { _ = try await SSHConnections.connect(to: host, hosts: []) }
+        catch TerminalError.untrusted(_, _, let fingerprint) { host.fingerprint = fingerprint }
+        let clients = try await SSHConnections.connect(to: host, hosts: [])
+        let client = try XCTUnwrap(clients.last)
+        let box = EmulatorBox()
+        let request = SSHChannelRequestEvent.PseudoTerminalRequest(
+            wantReply: true, term: "xterm-256color", terminalCharacterWidth: 80, terminalRowHeight: 24,
+            terminalPixelWidth: 0, terminalPixelHeight: 0, terminalModes: .init([.ECHO: 1])
+        )
+        let reader = Task {
+            try await client.withPTY(request) { @Sendable inbound, outbound in
+                let script = "printf '\\033[31m%s\\033[0m ok\\n' RED; printf 'Anode%sDone\\n' 42; exit\r"
+                try await outbound.write(ByteBuffer(string: script))
+                for try await event in inbound {
+                    switch event {
+                    case .stdout(let buffer), .stderr(let buffer): box.feed(Array(buffer.readableBytesView))
+                    }
+                }
+            }
+        }
+        let watchdog = Task {
+            try await Task.sleep(for: .seconds(25))
+            reader.cancel()
+        }
+        _ = try? await reader.value
+        watchdog.cancel()
+        await SSHConnections.close(clients)
+        let emulator = box.snapshot
+        let lines = emulator.plainText().split(separator: "\n").map(String.init)
+        XCTAssertTrue(lines.contains("RED ok"), "\(lines)")
+        XCTAssertTrue(lines.contains("Anode42Done"), "\(lines)")
+        let colored = emulator.transcript.first { $0.map(\.text).joined().hasPrefix("RED ok") }
+        XCTAssertEqual(colored?.first?.style.foreground, .indexed(1))
+        XCTAssertEqual(colored?.dropFirst(4).first?.style, TerminalStyle())
+    }
+
     @MainActor
     func testOpenSSHTrustAndSFTP() async throws {
         let environment = ProcessInfo.processInfo.environment
