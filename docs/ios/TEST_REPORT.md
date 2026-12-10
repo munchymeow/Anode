@@ -6,7 +6,8 @@
 | --- | --- |
 | Android 原项目 | `assembleDebug` 与 `testDebugUnitTest` 成功。强制重跑为 1662 个测试，2 跳过，0 失败。与基线对比，Android 源码和 Gradle 脚本没有差异 |
 | iOS 构建 | Debug 构建与静态分析通过，没有警告。依赖仅 SwiftSoup |
-| iOS 本地测试（iPhone 17 Pro，iOS 26.2） | 55 项，52 通过，0 失败，3 跳过。跳过的是需要设置 `ANODE_LIVE_PROBE=1` 才运行的真实站点探针 |
+| iOS 本地测试（iPhone 17 Pro 与 iPad A16，iOS 26.2） | 各 55 项，52 通过，0 失败，3 跳过。跳过的是需要设置 `ANODE_LIVE_PROBE=1` 才运行的真实站点探针 |
+| GitHub Actions（iPhone 与 iPad Air，iOS 26.5） | 提交 `fef46db` 的 [运行 48492430274](https://github.com/munchymeow/Anode/actions/runs/48492430274) 两个任务均成功 |
 | 真实页面样本 | 使用 Android 工程里捕获的 NodeSeek 页面，覆盖首页（含登录态）、频道列表、搜索、帖子第 1 页与第 2 页、Cloudflare 验证页。所有页面解析正确 |
 | Cloudflare 验证页识别 | 这些样本暴露了一个缺陷：验证页被当作「无法识别的内容」，用户看不到去登录窗口验证的提示。已修复并有测试 |
 | 登录页 | 托管 iOS 26.5 上页面加载成功。本机 iOS 26.2 模拟器上网页进程崩溃，是系统 JavaScriptCore 缺陷，见平台差异 |
