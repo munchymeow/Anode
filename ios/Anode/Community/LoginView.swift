@@ -18,11 +18,37 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
         // An ephemeral store crashes the WebContent process on the runtimes tested (iOS 26.2 simulator), so the
         // login page uses a store that belongs to this window only and is deleted when the window closes.
         configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: identifier)
+        // Identify as the system browser engine the way Safari does. The check page treats a bare WKWebView user agent as an
+        // automation environment and never finishes verifying.
+        let major = UIDevice.current.systemVersion.split(separator: ".").first.map(String.init) ?? "18"
+        configuration.applicationNameForUserAgent = "Version/\(major).0 Safari/604.1"
+        #if DEBUG
+        configuration.userContentController.addUserScript(WKUserScript(source: Self.errorReporter, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        configuration.userContentController.add(DiagnosticsMessages(), name: "diag")
+        #endif
         view = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         view.navigationDelegate = self
         reload()
     }
+
+    #if DEBUG
+    private static let errorReporter = """
+    (function () {
+      function send(kind, text) {
+        try { window.webkit.messageHandlers.diag.postMessage(kind + ' [' + location.host + '] ' + String(text).slice(0, 240)); } catch (e) {}
+      }
+      window.addEventListener('error', function (e) { send('js-error', e.message + ' @' + (e.filename || '').split('?')[0].split('/').slice(-2).join('/') + ':' + e.lineno); });
+      window.addEventListener('unhandledrejection', function (e) { send('js-rejection', e.reason && e.reason.message ? e.reason.message : e.reason); });
+    })();
+    """
+
+    private final class DiagnosticsMessages: NSObject, WKScriptMessageHandler {
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if let text = message.body as? String { Diagnostics.record("login: \(text)") }
+        }
+    }
+    #endif
 
     /// Removes the cookies and site data of this login window from the device.
     func discardSession() async {
@@ -44,6 +70,7 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         loading = true
         status = "正在加载 \(webView.url?.host() ?? "页面")…"
+        Diagnostics.record("login: start \(webView.url?.host() ?? "?")\(webView.url?.path() ?? "")")
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -51,6 +78,16 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
         loading = false
         failed = false
         status = "页面已加载：\(webView.url?.path() ?? "")"
+        Diagnostics.record("login: loaded \(webView.url?.host() ?? "?")\(webView.url?.path() ?? "")")
+        #if DEBUG
+        Task { [weak webView] in
+            try? await Task.sleep(for: .seconds(4))
+            let script = "JSON.stringify({inner: innerWidth, scrollWidth: document.documentElement.scrollWidth, " +
+                "viewport: (document.querySelector('meta[name=viewport]') || {}).content, ua: navigator.userAgent, " +
+                "turnstile: !!document.querySelector('iframe[src*=\"challenges.cloudflare.com\"]')})"
+            if let report = try? await webView?.evaluateJavaScript(script) as? String { Diagnostics.record("login: page \(report)") }
+        }
+        #endif
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
@@ -62,6 +99,7 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        Diagnostics.record("login: web content process terminated (recovery \(recoveries + 1))")
         // Safari reloads a page whose web process died. Do the same a few times before asking the user.
         guard recoveries < Self.maximumRecoveries else {
             loading = false
@@ -85,6 +123,7 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
 
     private func report(_ error: any Error) {
         let code = (error as NSError).code
+        Diagnostics.record("login: navigation error \(code) \(error.localizedDescription)")
         if code == NSURLErrorCancelled { return }
         loading = false
         failed = true
@@ -93,8 +132,16 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
-        if action.targetFrame?.isMainFrame == false { return url.scheme == "https" ? .allow : .cancel }
-        return ForumURL.allowedOrigin(url, host: "www.nodeseek.com") ? .allow : .cancel
+        let scheme = url.scheme?.lowercased() ?? ""
+        if action.targetFrame?.isMainFrame == false {
+            // The site's verification widget runs inside sub-frames that start from about:blank and blob: documents.
+            let allowed = scheme == "https" || scheme == "about" || scheme == "blob"
+            if !allowed { Diagnostics.record("login: blocked sub-frame \(scheme):\(url.host() ?? "")\(url.path())") }
+            return allowed ? .allow : .cancel
+        }
+        let allowed = ForumURL.allowedOrigin(url, host: "www.nodeseek.com")
+        if !allowed { Diagnostics.record("login: blocked navigation \(scheme)://\(url.host() ?? "")\(url.path())") }
+        return allowed ? .allow : .cancel
     }
 
     func credentials() async throws -> ForumCredentials {

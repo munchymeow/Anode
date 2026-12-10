@@ -137,16 +137,19 @@ actor ForumTransport {
                 }
             }
         }
+        let label = "\(method) \(url.host() ?? "?")\(url.path) cookies=\(request.value(forHTTPHeaderField: "Cookie") == nil ? "no" : "yes")"
         let result: (Data, URLResponse)
         do {
             result = try await session.data(for: request)
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
+            Diagnostics.record("\(label) -> network error \((error as? URLError)?.code.rawValue ?? 0) \(error.localizedDescription)")
             throw ForumError.noConnection
         }
         guard !invalidated else { throw CancellationError() }
         guard let response = result.1 as? HTTPURLResponse else { throw ForumError.invalidResponse }
+        Diagnostics.record("\(label) -> HTTP \(response.statusCode) \(result.0.count) B cf-mitigated=\(response.headerValue("cf-mitigated") ?? "-")")
         if response.statusCode == 401 { throw ForumError.signedOut }
         if response.statusCode == 403 || response.headerValue("cf-mitigated") == "challenge" { throw ForumError.accessDenied }
         guard (200..<300).contains(response.statusCode) else { throw ForumError.http(response.statusCode) }

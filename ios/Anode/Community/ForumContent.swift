@@ -111,6 +111,14 @@ enum ForumParser {
                              date: row.select("time").first()?.text() ?? "", replies: replies.flatMap(Int64.init),
                              pinned: !row.select("[title=置顶]").isEmpty())
         }
+        #if DEBUG
+        let rowElements = try doc.select(".post-list-item:not(.topic-carousel-item):not(.blocked-post)").array()
+        let byContainer = Dictionary(grouping: rowElements) { element -> String in
+            let parent = element.parent()
+            return "\(parent?.tagName() ?? "?").\((try? parent?.className()) ?? "")"
+        }.mapValues(\.count)
+        Diagnostics.record("feed structure: rows=\(rowElements.count) parsed=\(rows.count) unique=\(Set(rows.map(\.id)).count) containers=\(byContainer) pinned=\(rows.filter(\.pinned).count)")
+        #endif
         let ordered = rotating + rows.filter(\.pinned) + rows.filter { !$0.pinned }
         var seen = Set<Int64>()
         let links = try doc.select("[aria-label=pagination] a[href], .nsk-pager a[href], a.pager-next[href], a[rel=next]").array()
@@ -251,11 +259,16 @@ struct Community: Sendable {
         let path = page == 1 ? (base.isEmpty ? "/" : base) : base + "/page-\(page)"
         do {
             let query = sort == .award ? [] : [URLQueryItem(name: "sortBy", value: sort.rawValue)]
-            return try ForumParser.feed(await transport.get(path, query: query), currentPage: page)
+            let result = try ForumParser.feed(await transport.get(path, query: query), currentPage: page)
+            Diagnostics.record("feed \(path) -> \(result.topics.count) topics, \(result.boards.count) boards, more=\(result.more)")
+            return result
         } catch {
+            Diagnostics.record("feed \(path) failed: \(error)")
             guard guest, board.id.isEmpty, page == 1, sort == .replyTime, !Task.isCancelled,
                   !(error is CancellationError) else { throw error }
-            return try ForumParser.rss(await transport.publicFeed())
+            let result = try ForumParser.rss(await transport.publicFeed())
+            Diagnostics.record("feed rss fallback -> \(result.topics.count) topics")
+            return result
         }
     }
 
@@ -267,7 +280,14 @@ struct Community: Sendable {
     }
 
     func thread(_ id: Int64, page: Int) async throws -> ThreadPage {
-        try ForumParser.thread(await transport.get("/post-\(id)-\(page)"), id: id)
+        do {
+            let result = try ForumParser.thread(await transport.get("/post-\(id)-\(page)"), id: id)
+            Diagnostics.record("thread \(id) page \(page) -> \(result.floors.count) floors, pages=\(result.pages), locked=\(result.locked)")
+            return result
+        } catch {
+            Diagnostics.record("thread \(id) page \(page) failed: \(error)")
+            throw error
+        }
     }
 
     func json(_ path: String, query: [URLQueryItem] = []) async throws -> JSONValue {
@@ -277,6 +297,7 @@ struct Community: Sendable {
     @discardableResult
     func write(_ path: String, _ body: [String: JSONValue], referer: String? = nil, query: [URLQueryItem] = []) async throws -> JSONValue {
         let response = try JSONDecoder().decode(JSONValue.self, from: await transport.post(path, body: body, referer: referer, query: query))
+        Diagnostics.record("write \(path) -> success=\(response["success"].flag.map(String.init) ?? "nil") message=\(response["message"].string ?? "-")")
         guard response["success"].flag == true else { throw ForumError.rejected }
         return response
     }

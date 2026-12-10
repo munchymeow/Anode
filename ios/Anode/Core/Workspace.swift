@@ -80,7 +80,14 @@ final class Workspace {
     func accept(_ credentials: ForumCredentials) async throws {
         let candidate = ForumTransport(credentials: credentials)
         defer { Task { await candidate.invalidate() } }
-        let identity = try ForumParser.identity(await candidate.get("/"))
+        Diagnostics.record("accept: \(credentials.cookies.count) cookies [\(credentials.cookies.map(\.name).sorted().joined(separator: ","))] ua=\(credentials.userAgent.prefix(60))")
+        let identity: ForumIdentity
+        do { identity = try ForumParser.identity(await candidate.get("/")) }
+        catch {
+            Diagnostics.record("accept: identity check failed: \(error)")
+            throw error
+        }
+        Diagnostics.record("accept: signed in as member \(identity.memberID)")
         try Task.checkCancellation()
         guard let snapshot = await candidate.snapshot() else { throw ForumError.signedOut }
         let id = index.accounts.first { $0.identity.memberID == identity.memberID }?.id ?? UUID()

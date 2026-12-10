@@ -14,12 +14,15 @@
 		121F58737B5B9AE83F793286 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */; };
 		125D0BF4A35A94B726158DAC /* nodeseek-topic_trade_op_123_page2.html in Resources */ = {isa = PBXBuildFile; fileRef = 2A80F8EAB8D7F6E8AA7DD4E6 /* nodeseek-topic_trade_op_123_page2.html */; };
 		1349828000C25919EB9C24BB /* ComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383986F9E9EDAEF46E314E91 /* ComposerView.swift */; };
+		1C028C6A4CDB48554F8CA918 /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFB43DFF414911C82E4F1FC5 /* Diagnostics.swift */; };
 		223E0D4D4DD86681033A38A6 /* LiveProbeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D268BF68E842B8AA609360 /* LiveProbeUITests.swift */; };
 		2E5126C1462580F26120945D /* android-backup-v2.payload.json in Resources */ = {isa = PBXBuildFile; fileRef = 3330BE279A640261C5B2E519 /* android-backup-v2.payload.json */; };
 		2FC5598BF3E18FAEAF54297D /* AnodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45649D0EF95CC738F65963B /* AnodeTests.swift */; };
 		31FAF738BF0F92390C57078F /* AndroidBackupImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2312B0F673251BD2341E1A8C /* AndroidBackupImport.swift */; };
+		33FC7A615B3226C33DD39D73 /* DeviceReadFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D5CCE4FB9D6CA919652C3F /* DeviceReadFlowUITests.swift */; };
 		435A590A50026D5868073441 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */; };
 		47712980E386A965F00D0336 /* nodeseek-home_logged_in_uid202.html in Resources */ = {isa = PBXBuildFile; fileRef = 71198C3799C7A4AB5391AB06 /* nodeseek-home_logged_in_uid202.html */; };
+		4EB476518D12A1D91493AFBE /* DeviceSearchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB9FB5681B2D3BFF10E1FFF /* DeviceSearchUITests.swift */; };
 		5568EAA852E0D3511DFF9B86 /* ContentFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002884B8F5A16714AE5A2FF6 /* ContentFilterView.swift */; };
 		57FC31829A02D076D02C0775 /* Drafts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 679DAB0DFD458ABB497CB318 /* Drafts.swift */; };
 		61FA8D19E49D7D26F815DCE6 /* nodeseek-feed_trade_page1.html in Resources */ = {isa = PBXBuildFile; fileRef = F06FBDAA51D10B5CC9E495F2 /* nodeseek-feed_trade_page1.html */; };
@@ -140,13 +143,16 @@
 		D43BD2CD95A547AE3A3BDDBD /* AnodeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeUITests.swift; sourceTree = "<group>"; };
 		DB77401061AD5723B72238DE /* Brand.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Brand.xcassets; sourceTree = "<group>"; };
 		DF08EF06F6D64E9391F4803C /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
+		E2D5CCE4FB9D6CA919652C3F /* DeviceReadFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceReadFlowUITests.swift; sourceTree = "<group>"; };
 		E3F07151F1F7C388802FEE39 /* AnsiEmulatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnsiEmulatorTests.swift; sourceTree = "<group>"; };
+		EDB9FB5681B2D3BFF10E1FFF /* DeviceSearchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSearchUITests.swift; sourceTree = "<group>"; };
 		F06FBDAA51D10B5CC9E495F2 /* nodeseek-feed_trade_page1.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "nodeseek-feed_trade_page1.html"; sourceTree = "<group>"; };
 		F45649D0EF95CC738F65963B /* AnodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeTests.swift; sourceTree = "<group>"; };
 		F7242DD286643122CA162351 /* Accounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accounts.swift; sourceTree = "<group>"; };
 		F847583191A859D4A5653AD3 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		F8EB9139667694DDAABCC3E1 /* AccountServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountServices.swift; sourceTree = "<group>"; };
 		F9AAEC81BF17CE61C6603D68 /* CommunityHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityHome.swift; sourceTree = "<group>"; };
+		FFB43DFF414911C82E4F1FC5 /* Diagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Diagnostics.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -208,6 +214,7 @@
 			children = (
 				F7242DD286643122CA162351 /* Accounts.swift */,
 				A677B0E6775C8C3B6BD5D654 /* AppLock.swift */,
+				FFB43DFF414911C82E4F1FC5 /* Diagnostics.swift */,
 				370EC72AC000BC58762F0F6B /* ForumTransport.swift */,
 				3E1E2CFA8B563F322F204805 /* NetworkTarget.swift */,
 				609EBAE3F61706C2B505C1B8 /* Shortcuts.swift */,
@@ -253,6 +260,8 @@
 			isa = PBXGroup;
 			children = (
 				D43BD2CD95A547AE3A3BDDBD /* AnodeUITests.swift */,
+				E2D5CCE4FB9D6CA919652C3F /* DeviceReadFlowUITests.swift */,
+				EDB9FB5681B2D3BFF10E1FFF /* DeviceSearchUITests.swift */,
 				22D268BF68E842B8AA609360 /* LiveProbeUITests.swift */,
 			);
 			path = AnodeUITests;
@@ -458,6 +467,7 @@
 				C1570DBAC9E7EB74F55F6CFC /* CommunityHome.swift in Sources */,
 				1349828000C25919EB9C24BB /* ComposerView.swift in Sources */,
 				5568EAA852E0D3511DFF9B86 /* ContentFilterView.swift in Sources */,
+				1C028C6A4CDB48554F8CA918 /* Diagnostics.swift in Sources */,
 				57FC31829A02D076D02C0775 /* Drafts.swift in Sources */,
 				BFEB38F50B74F679A67F0299 /* ForumContent.swift in Sources */,
 				1097D0D18AC9AB57BB8E5FAB /* ForumImageView.swift in Sources */,
@@ -490,6 +500,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				C849D0A05668D9101EBA83F7 /* AnodeUITests.swift in Sources */,
+				33FC7A615B3226C33DD39D73 /* DeviceReadFlowUITests.swift in Sources */,
+				4EB476518D12A1D91493AFBE /* DeviceSearchUITests.swift in Sources */,
 				223E0D4D4DD86681033A38A6 /* LiveProbeUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
