@@ -2,11 +2,9 @@ import Foundation
 
 struct WidgetSnapshot: Codable, Sendable {
     let count: Int
-    var online: Int?
     let updated: Date
 
     static let forumKind = "AnodeDailyPulse"
-    static let serversKind = "AnodeServerStatus"
     private static let group = "group.org.munchymeow.anode.ios"
 
     static func read(_ kind: String) -> WidgetSnapshot? {

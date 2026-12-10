@@ -23,7 +23,6 @@ struct LocalBackup: Codable {
     let hiddenBoards: Set<String>?
     let draft: String?
     let drafts: [String: EditorDraft]?
-    let assets: [AssetRecord]?
     let mutedTerms: [String]?
 
     @MainActor init(workspace: Workspace) {
@@ -36,7 +35,6 @@ struct LocalBackup: Codable {
         hiddenBoards = workspace.library.hiddenBoards
         draft = workspace.library.draft
         drafts = workspace.library.drafts
-        assets = workspace.library.assets
         mutedTerms = workspace.library.mutedTerms
     }
 
@@ -79,7 +77,7 @@ struct BackupView: View {
             } header: {
                 Text("加密备份")
             } footer: {
-                Text("备份包含当前账户的本地收藏、足迹、频道、草稿及 VPS 账本。Android 版加密备份可选择文件后合并导入收藏、资产、补货监控、探针面板和过滤词，其余数据不会导入。")
+                Text("备份包含当前账户的本地收藏、足迹、频道和草稿。Android 版备份可选择文件后合并导入收藏、草稿和过滤词，其余数据不会导入。")
             }
         }
         .navigationTitle("备份与恢复")
@@ -113,7 +111,6 @@ struct BackupView: View {
                     $0.hiddenBoards = backup.hiddenBoards
                     $0.draft = backup.draft
                     $0.drafts = backup.drafts
-                    $0.assets = backup.assets
                     $0.mutedTerms = backup.mutedTerms
                     $0.savedPages = nil
                 }
@@ -130,7 +127,7 @@ struct BackupView: View {
             Button("合并到当前账号") {
                 do {
                     let summary = try workspace.importAndroidBackup(backup)
-                    status = "已合并 \(summary.favorites) 条收藏、\(summary.assets) 条资产、\(summary.watches) 个补货监控、\(summary.panels) 个探针面板、\(summary.mutedTerms) 个过滤词。"
+                    status = "已合并 \(summary.favorites) 条收藏、\(summary.mutedTerms) 个过滤词。"
                 } catch { status = error.localizedDescription }
                 imported = nil
                 pendingAndroid = nil
@@ -138,7 +135,7 @@ struct BackupView: View {
         } message: { backup in
             let summary = backup.summary
             Text("""
-                可导入 \(summary.favorites) 条收藏、\(summary.drafts) 份草稿（仅属于当前账号的）、\(summary.assets) 条资产、\(summary.watches) 个补货监控、\(summary.panels) 个探针面板、\(summary.mutedTerms) 个过滤词。已有记录保持不变。
+                可导入 \(summary.favorites) 条收藏、\(summary.drafts) 份草稿（仅属于当前账号的）、\(summary.mutedTerms) 个过滤词。已有记录保持不变。
                 \(summary.skipped.joined(separator: "\n"))
                 """)
         }

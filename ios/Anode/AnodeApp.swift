@@ -33,22 +33,20 @@ struct AppTabs: View {
         TabView(selection: $tab) {
             CommunityHome()
                 .tabItem { Label("首页", systemImage: "rectangle.stack") }.tag(0)
-            NavigationStack { ToolboxView() }
-                .tabItem { Label("功能栏", systemImage: "square.grid.2x2") }.tag(1)
             NavigationStack { AccountView() }
-                .tabItem { Label("我的", systemImage: "person.crop.circle") }.tag(2)
+                .tabItem { Label("我的", systemImage: "person.crop.circle") }.tag(1)
         }
         .id(workspace.generation)
         .onChange(of: shortcutRoute, initial: true) { _, route in
-            guard (0...2).contains(route) else { return }
+            guard (0...1).contains(route) else { return }
             tab = route
             shortcutRoute = -1
         }
         .onOpenURL { url in
             guard url.scheme == "anode", url.user == nil, url.password == nil, url.port == nil,
                   url.path.isEmpty, url.query == nil, url.fragment == nil else { return }
-            if url.host == "tools" { tab = 1 }
-            else if url.host == "community" { tab = 0 }
+            if url.host == "community" { tab = 0 }
+            else if url.host == "account" { tab = 1 }
         }
         .alert("Anode", isPresented: Binding(
             get: { workspace.failure != nil },
@@ -103,10 +101,10 @@ struct AccountView: View {
                     Label("草稿", systemImage: "square.and.pencil")
                 }
             }
-            Section("数据") {
-                NavigationLink { BackupView() } label: { Label("备份与恢复", systemImage: "externaldrive") }
+            Section("设置") {
                 NavigationLink { ContentFilterView() } label: { Label("内容过滤", systemImage: "line.3.horizontal.decrease") }
                 NavigationLink { AppLockSettings() } label: { Label("应用锁", systemImage: "lock.shield") }
+                NavigationLink { BackupView() } label: { Label("导入 Android 备份", systemImage: "square.and.arrow.down") }
             }
         }
         .navigationTitle("我的")

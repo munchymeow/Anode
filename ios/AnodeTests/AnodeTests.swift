@@ -122,24 +122,6 @@ final class AnodeTests: XCTestCase {
         XCTAssertEqual(try vault.get(two)?.cookies.first?.value, "two")
     }
 
-    func testValuationLeapYearAndFeeRounding() throws {
-        let calendar = ValuationEngine.calendar
-        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 2, day: 1)))
-        let ends = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 3, day: 1)))
-        let result = try ValuationEngine.calculate(ValuationInput(amount: 29, rate: 1, expiry: ends, asOf: now,
-                                                                   cycle: .calendar, months: 1))
-        XCTAssertEqual(result.days, 29)
-        XCTAssertEqual(result.valueCNY, 29)
-        let fee = FeePayer.split.split(Decimal(string: "0.01")!)
-        XCTAssertEqual(fee.buyer, Decimal(string: "0.01")!)
-        XCTAssertEqual(fee.seller, 0)
-        let transaction = try result.transfer(price: 4, bySpread: true, push: 2, pushPayer: .split,
-                                              fee: 0, feeIsPercent: false, feePayer: .buyer)
-        XCTAssertEqual(transaction.asking, 33)
-        XCTAssertEqual(transaction.buyer, 34)
-        XCTAssertEqual(transaction.seller, 32)
-    }
-
     private func html(_ json: String, _ body: String = "") -> Data {
         let config = Data(json.utf8).base64EncodedString()
         return Data("<html><script id='temp-script' type='application/json'>\(config)</script><div id='nsk-body'>\(body)</div></html>".utf8)

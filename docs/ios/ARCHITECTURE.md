@@ -1,5 +1,7 @@
 # Anode iOS 架构
 
+> **范围已缩小。** iOS 版现在只保留社区阅读与账号核心，见 [范围决策](SCOPE_DECISION.md)。本文中涉及 SSH、探针、补货、邮箱、资产与测机工具、小组件服务器状态的内容属于已放弃的规划，对应源码在 `ios/Archived/`。
+
 - `ios/Anode/AnodeApp.swift` 负责窗口、原生标签导航和设备认证入口。社区在 iPad 常规宽度使用 `NavigationSplitView`，在紧凑宽度使用 `NavigationStack`。SwiftUI 界面使用系统文字样式。
 - `Core/Workspace.swift` 是窗口共享的 MainActor 状态。账户以 UUID 索引，本地收藏、足迹、草稿、工具配置各自分槽。账户切换替换仓库和视图树，取消旧的网络会话。
 - `Core/ForumTransport.swift` 使用独立的临时 URLSession，关闭系统共享 Cookie、缓存与重定向。论坛 Cookie 只用于 NodeSeek HTTPS 主机和匹配的路径。WebKit 临时会话供用户完成站点登录与安全验证。登录成功以服务端会话中的成员 ID 确认。

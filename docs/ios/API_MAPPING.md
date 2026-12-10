@@ -1,5 +1,7 @@
 # iOS 协议映射
 
+> **范围已缩小。** iOS 版现在只保留社区阅读与账号核心，见 [范围决策](SCOPE_DECISION.md)。本文中涉及 SSH、探针、补货、邮箱、资产与测机工具、小组件服务器状态的内容属于已放弃的规划，对应源码在 `ios/Archived/`。
+
 NodeSeek 原始契约以 Android `data/network/NodeSeekApiClient.kt`、`data/parser` 与 [NodeSeek Web & API Protocol Reference](../nodeseek-protocol.md) 为准。
 
 | 服务 | 路由及格式 | iOS 入口 |

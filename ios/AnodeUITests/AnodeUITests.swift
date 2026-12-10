@@ -2,7 +2,7 @@ import XCTest
 
 final class AnodeUITests: XCTestCase {
     @MainActor
-    func testGuestCanOpenLocalLibraryAndValuation() {
+    func testGuestCanOpenAccountPageAndLocalLibrary() {
         let app = XCUIApplication()
         app.launchArguments = ["--isolated-ui-state"]
         app.launch()
@@ -11,11 +11,21 @@ final class AnodeUITests: XCTestCase {
         guard openTab("我的", expecting: login, in: app) else { return }
         app.buttons["本地收藏"].tap()
         XCTAssertTrue(app.staticTexts["暂无本地收藏"].waitForExistence(timeout: 10))
+    }
 
-        let valuation = app.descendants(matching: .any)["tools.valuation"].firstMatch
-        guard openTab("功能栏", expecting: valuation, in: app) else { return }
-        valuation.tap()
-        XCTAssertTrue(app.textFields["续费金额"].waitForExistence(timeout: 10))
+    @MainActor
+    func testLoginSheetOpensWithStatusLine() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--isolated-ui-state"]
+        app.launch()
+
+        let login = app.descendants(matching: .any)["account.login"].firstMatch
+        guard openTab("我的", expecting: login, in: app) else { return }
+        login.tap()
+        XCTAssertTrue(app.staticTexts["login.status"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["已完成登录"].exists)
+        app.buttons["取消"].tap()
+        XCTAssertTrue(login.waitForExistence(timeout: 5))
     }
 
     @MainActor

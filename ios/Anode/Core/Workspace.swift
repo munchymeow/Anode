@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import UserNotifications
 import WidgetKit
 
 struct AccountIndex: Codable {
@@ -21,12 +20,8 @@ struct LocalLibrary: Codable {
     var feed: [Topic]?
     var draft: String?
     var drafts: [String: EditorDraft]?
-    var assets: [AssetRecord]?
-    var sshHosts: [SSHHost]?
-    var panels: [ProbePanel]?
     var savedPages: [Int64: ThreadPage]?
     var mutedTerms: [String]?
-    var watches: [StockWatch]?
     var boards: [Board]?
     var hiddenBoards: Set<String>?
 }
@@ -117,7 +112,6 @@ final class Workspace {
     func removeCurrent() async throws {
         guard let current = account else { return }
         let active = community.transport
-        let accountLibrary = library
         var next = index
         next.accounts.removeAll { $0.id == current.id }
         next.current = nil
@@ -131,15 +125,6 @@ final class Workspace {
         }
         cleanup { try vault.remove(current.id) }
         cleanup { try imageVault.remove(current.id) }
-        cleanup { try CredentialVault(service: "org.munchymeow.anode.ios.seekmail").remove(current.id) }
-        cleanup { try CredentialVault(service: "org.munchymeow.anode.ios.telegram").remove(current.id) }
-        for host in accountLibrary.sshHosts ?? [] { cleanup { try SSHConnections.vault.remove(host.id) } }
-        for panel in accountLibrary.panels ?? [] { cleanup { try ProbeClient.vault.remove(panel.id) } }
-        let reminders = (accountLibrary.watches ?? []).map { "restock-\($0.id)" }
-            + (accountLibrary.assets ?? []).map { "anode-renewal-\($0.id.uuidString)" }
-        let notifications = UNUserNotificationCenter.current()
-        notifications.removePendingNotificationRequests(withIdentifiers: reminders)
-        notifications.removeDeliveredNotifications(withIdentifiers: reminders)
         let libraryFile = disk.directory.appending(path: filename(current.id))
         if FileManager.default.fileExists(atPath: libraryFile.path) {
             cleanup { try FileManager.default.removeItem(at: libraryFile) }
@@ -149,20 +134,8 @@ final class Workspace {
 
     func importAndroidBackup(_ backup: AndroidBackupImport) throws -> AndroidBackupImport.Summary {
         var next = library
-        let existingPanels = Set((next.panels ?? []).map(\.id))
-        let newTokens = backup.panels.filter { !existingPanels.contains($0.panel.id) && $0.token != nil }
         backup.merge(into: &next, memberID: account?.identity.memberID)
-        var storedTokens: [UUID] = []
-        do {
-            for item in newTokens {
-                try ProbeClient.vault.write(Data((item.token ?? "").utf8), for: item.panel.id)
-                storedTokens.append(item.panel.id)
-            }
-            try disk.write(next, name: filename(index.current))
-        } catch {
-            for id in storedTokens { try? ProbeClient.vault.remove(id) }
-            throw error
-        }
+        try disk.write(next, name: filename(index.current))
         library = next
         return backup.summary
     }
@@ -229,7 +202,6 @@ final class Workspace {
         community = Community(transport: ForumTransport(credentials: credentials, accountID: id, vault: vault))
         if next.current != index.current {
             WidgetSnapshot.save(nil, kind: WidgetSnapshot.forumKind)
-            WidgetSnapshot.save(nil, kind: WidgetSnapshot.serversKind)
             WidgetCenter.shared.reloadAllTimelines()
         }
         index = next
