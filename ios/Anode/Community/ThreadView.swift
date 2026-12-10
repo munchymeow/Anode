@@ -34,7 +34,16 @@ struct ThreadView: View {
             List {
                 Section {
                     Text(loaded?.topic.title ?? topic.title).font(.title2.bold())
-                    if let error { Label(error, systemImage: "exclamationmark.triangle").font(.footnote) }
+                    if let error {
+                        Label(error, systemImage: "exclamationmark.triangle").font(.footnote)
+                        if workspace.account == nil && loaded == nil {
+                            Text("游客无法读取帖子正文。登录 NodeSeek 并完成站点验证后即可阅读。")
+                                .font(.footnote).foregroundStyle(.secondary)
+                            Button("登录", systemImage: "person.crop.circle.badge.checkmark") { login = true }
+                                .accessibilityIdentifier("thread.login")
+                        }
+                        Button("重试", systemImage: "arrow.clockwise") { Task { await load(startPage, floor: startFloor) } }
+                    }
                     if workspace.library.savedPages?[topic.id] != nil, error != nil && loaded != nil {
                         Label("本地收藏快照", systemImage: "internaldrive").font(.caption).foregroundStyle(.secondary)
                     }

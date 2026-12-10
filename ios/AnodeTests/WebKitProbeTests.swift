@@ -29,7 +29,10 @@ final class WebKitProbeTests: XCTestCase {
     }
 
     /// Loads the real sign-in page inside a plain WKWebView and reports whether the web process survives.
+    /// Opt in with `ANODE_LIVE_PROBE=1`. The iOS 26.2 simulator runtime crashes JavaScriptCore on this page.
     func testSignInPageKeepsWebProcessAlive() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ANODE_LIVE_PROBE"] == "1",
+                          "Set ANODE_LIVE_PROBE=1 to run the live site probes.")
         let events = await run("https://www.nodeseek.com/signIn.html", javaScript: true, store: .nonPersistent(), seconds: 20)
         print("WEBKIT-SIGNIN \(events)")
         let attachment = XCTAttachment(string: "\(events)")

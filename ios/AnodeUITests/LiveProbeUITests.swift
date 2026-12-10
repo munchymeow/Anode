@@ -1,6 +1,13 @@
 import XCTest
 
+/// Diagnostics against the real NodeSeek site. They take about a minute each and depend on the network,
+/// so they only run when `ANODE_LIVE_PROBE=1` is set for the test process.
 final class LiveProbeUITests: XCTestCase {
+    override func setUpWithError() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ANODE_LIVE_PROBE"] == "1",
+                          "Set ANODE_LIVE_PROBE=1 to run the live site probes.")
+    }
+
     @MainActor
     func testLiveHomeAndLoginPage() {
         let app = XCUIApplication()
@@ -23,6 +30,21 @@ final class LiveProbeUITests: XCTestCase {
         note.lifetime = .keepAlways
         add(note)
         print("LOGIN-STATUS: \(status.label)")
+    }
+
+    @MainActor
+    func testLiveOpenFirstThread() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--isolated-ui-state"]
+        app.launch()
+        let row = app.cells.buttons.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        sleep(2)
+        print("TOPIC-ROW: \(row.label)")
+        row.tap()
+        sleep(12)
+        attach(app, "3-thread-after-12s")
+        print("THREAD-NAV-TITLE: \(app.navigationBars.element(boundBy: 0).identifier)")
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

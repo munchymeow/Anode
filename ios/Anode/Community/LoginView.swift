@@ -8,6 +8,8 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
     private(set) var status = "正在打开登录页…"
     private(set) var failed = false
     private(set) var loading = true
+    @ObservationIgnored private var recoveries = 0
+    private static let maximumRecoveries = 3
 
     override init() {
         let identifier = UUID()
@@ -32,6 +34,7 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
     }
 
     func reload() {
+        recoveries = 0
         failed = false
         loading = true
         status = "正在打开登录页…"
@@ -44,6 +47,7 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        recoveries = 0
         loading = false
         failed = false
         status = "页面已加载：\(webView.url?.path() ?? "")"
@@ -58,9 +62,17 @@ final class LoginBrowser: NSObject, WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        loading = false
-        failed = true
-        status = "网页进程已退出，请重新加载。"
+        // Safari reloads a page whose web process died. Do the same a few times before asking the user.
+        guard recoveries < Self.maximumRecoveries else {
+            loading = false
+            failed = true
+            status = "网页进程多次退出，请点右上角重新加载。"
+            return
+        }
+        recoveries += 1
+        loading = true
+        status = "网页进程退出，正在自动重新加载（\(recoveries)/\(Self.maximumRecoveries)）…"
+        webView.reload()
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
