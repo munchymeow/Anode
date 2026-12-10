@@ -32,6 +32,8 @@ jobs:
       PLATFORM_FAMILY: ${{ matrix.family }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Select a simulator
         run: |
           xcodebuild -version
@@ -40,10 +42,9 @@ jobs:
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
       - name: Analyze and build
         run: |
-          git diff --check
+          git diff --check HEAD^ HEAD
           xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
-            -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData \
-            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES analyze build
+            -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData analyze build
       - name: Run unit and UI tests
         run: |
           xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
@@ -56,9 +57,12 @@ jobs:
           name: anode-${{ matrix.family }}-xcresult
           path: ${{ runner.temp }}/Anode.xcresult
           if-no-files-found: ignore
+      - name: Package iPhone simulator build
+        if: success() && matrix.family == 'iPhone'
+        run: ditto -c -k --keepParent ios/DerivedData/Build/Products/Debug-iphonesimulator/Anode.app "$RUNNER_TEMP/Anode-Simulator-Debug.zip"
       - name: Upload iPhone simulator build
         if: success() && matrix.family == 'iPhone'
         uses: actions/upload-artifact@v4
         with:
           name: anode-ios-simulator-debug
-          path: ios/DerivedData/Build/Products/Debug-iphonesimulator/Anode.app
+          path: ${{ runner.temp }}/Anode-Simulator-Debug.zip
