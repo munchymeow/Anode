@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		00A7B493B3A136F8C0B79B78 /* AnodeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73BA04614327C79C5F4DDA50 /* AnodeApp.swift */; };
+		084C41825A563B3330848117 /* android-backup-v2.envelope.json in Resources */ = {isa = PBXBuildFile; fileRef = 199C04B0F2B1A39A431C8954 /* android-backup-v2.envelope.json */; };
 		0FB2385A45C4982D9DF273C2 /* Brand.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB77401061AD5723B72238DE /* Brand.xcassets */; };
 		108E9CB0B39F8C756D1851DC /* NetworkTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0862895E053248CEFC8B77A /* NetworkTools.swift */; };
 		1097D0D18AC9AB57BB8E5FAB /* ForumImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B6F35299D12386E43A1863 /* ForumImageView.swift */; };
@@ -17,7 +18,9 @@
 		1D01B7C9B915FB7F7B750970 /* SeekMail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CC51A8E9001B76EC9C3E124 /* SeekMail.swift */; };
 		2667C7E2CE526A233EB246A8 /* Valuation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66C8E8A9E6615D13396C493 /* Valuation.swift */; };
 		2715A630310C7296D7E6E277 /* SSHTerminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DF64B63E2817099E55A6B0 /* SSHTerminal.swift */; };
+		2E5126C1462580F26120945D /* android-backup-v2.payload.json in Resources */ = {isa = PBXBuildFile; fileRef = 3330BE279A640261C5B2E519 /* android-backup-v2.payload.json */; };
 		2FC5598BF3E18FAEAF54297D /* AnodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45649D0EF95CC738F65963B /* AnodeTests.swift */; };
+		31FAF738BF0F92390C57078F /* AndroidBackupImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2312B0F673251BD2341E1A8C /* AndroidBackupImport.swift */; };
 		435A590A50026D5868073441 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */; };
 		5568EAA852E0D3511DFF9B86 /* ContentFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002884B8F5A16714AE5A2FF6 /* ContentFilterView.swift */; };
 		6B237DCE84BB660AFEFF4D0E /* TLSInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4BFCD5FDFF2136F5D7E6F22 /* TLSInspector.swift */; };
@@ -39,6 +42,7 @@
 		C849D0A05668D9101EBA83F7 /* AnodeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D43BD2CD95A547AE3A3BDDBD /* AnodeUITests.swift */; };
 		CDFCC9790B6C11B02E534F99 /* SSHHostList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 668ECD62BFD9C05173A9C623 /* SSHHostList.swift */; };
 		CFA4F8D395612859C2337878 /* AnodeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49007985EECF032343DF7149 /* AnodeWidgets.swift */; };
+		D47DC4AE68A6633D7DB05A95 /* HostSafety.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C76031A2175FE37B7356269 /* HostSafety.swift */; };
 		D7A3499A36112389F2767AE5 /* SSHConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2567907CAEA37AF9B912D360 /* SSHConnection.swift */; };
 		DC74374E09B3E7083C0F4CFB /* AnodeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 32AA270C94AF311F6F3B2D00 /* AnodeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DE8D5D992FC07E93540C89DB /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 609EBAE3F61706C2B505C1B8 /* Shortcuts.swift */; };
@@ -48,6 +52,7 @@
 		F1DEF2AA8A35F08A05277749 /* NodeImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3923801284E4C54C35F0069A /* NodeImage.swift */; };
 		F3FB34F55E6C06E499C7DF99 /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = BDC19B23126821A1CAEF6AC5 /* SwiftSoup */; };
 		F4BB5D199CB07380546CDDC6 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A677B0E6775C8C3B6BD5D654 /* AppLock.swift */; };
+		F728851EA0499FD3079CE0E8 /* PortingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3ACBB85BDC799B1098301C /* PortingTests.swift */; };
 		F926BAA4B70F42D4DD6CC82C /* BackupCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739F45CE1142224E03EC64C8 /* BackupCrypto.swift */; };
 		F961C7A2585FA3242F4EB0B9 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F847583191A859D4A5653AD3 /* LoginView.swift */; };
 		FE86B59A24E496971432F0BD /* AdvancedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA21071919106B2F160377F /* AdvancedTests.swift */; };
@@ -94,8 +99,12 @@
 /* Begin PBXFileReference section */
 		002884B8F5A16714AE5A2FF6 /* ContentFilterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentFilterView.swift; sourceTree = "<group>"; };
 		1575E76F6938ACBAEB2ED248 /* Anode.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Anode.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		199C04B0F2B1A39A431C8954 /* android-backup-v2.envelope.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "android-backup-v2.envelope.json"; sourceTree = "<group>"; };
+		1C76031A2175FE37B7356269 /* HostSafety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSafety.swift; sourceTree = "<group>"; };
+		2312B0F673251BD2341E1A8C /* AndroidBackupImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AndroidBackupImport.swift; sourceTree = "<group>"; };
 		2567907CAEA37AF9B912D360 /* SSHConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHConnection.swift; sourceTree = "<group>"; };
 		32AA270C94AF311F6F3B2D00 /* AnodeWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AnodeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3330BE279A640261C5B2E519 /* android-backup-v2.payload.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "android-backup-v2.payload.json"; sourceTree = "<group>"; };
 		370EC72AC000BC58762F0F6B /* ForumTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForumTransport.swift; sourceTree = "<group>"; };
 		383986F9E9EDAEF46E314E91 /* ComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerView.swift; sourceTree = "<group>"; };
 		3923801284E4C54C35F0069A /* NodeImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeImage.swift; sourceTree = "<group>"; };
@@ -113,6 +122,7 @@
 		739F45CE1142224E03EC64C8 /* BackupCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCrypto.swift; sourceTree = "<group>"; };
 		73BA04614327C79C5F4DDA50 /* AnodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeApp.swift; sourceTree = "<group>"; };
 		79503873F022085B6E4769EC /* PollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollView.swift; sourceTree = "<group>"; };
+		8D3ACBB85BDC799B1098301C /* PortingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortingTests.swift; sourceTree = "<group>"; };
 		95E9D26E4BC22F5A6F201648 /* CarpoolView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarpoolView.swift; sourceTree = "<group>"; };
 		9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		A2BCFD7C7E9B641C1EFD4E65 /* SFTPBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPBrowser.swift; sourceTree = "<group>"; };
@@ -156,9 +166,20 @@
 			children = (
 				5BA21071919106B2F160377F /* AdvancedTests.swift */,
 				F45649D0EF95CC738F65963B /* AnodeTests.swift */,
+				8D3ACBB85BDC799B1098301C /* PortingTests.swift */,
 				AAFD9F3ACA75ACC87662F44B /* SSHIntegrationTests.swift */,
+				2B67AB70EA4FC722C1E97984 /* Fixtures */,
 			);
 			path = AnodeTests;
+			sourceTree = "<group>";
+		};
+		2B67AB70EA4FC722C1E97984 /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				199C04B0F2B1A39A431C8954 /* android-backup-v2.envelope.json */,
+				3330BE279A640261C5B2E519 /* android-backup-v2.payload.json */,
+			);
+			path = Fixtures;
 			sourceTree = "<group>";
 		};
 		3F299C59446A38A803AF01A0 /* Anode */ = {
@@ -184,6 +205,7 @@
 				F7242DD286643122CA162351 /* Accounts.swift */,
 				A677B0E6775C8C3B6BD5D654 /* AppLock.swift */,
 				370EC72AC000BC58762F0F6B /* ForumTransport.swift */,
+				1C76031A2175FE37B7356269 /* HostSafety.swift */,
 				609EBAE3F61706C2B505C1B8 /* Shortcuts.swift */,
 				CA624D18189A8184E8D17CC6 /* Workspace.swift */,
 			);
@@ -236,6 +258,7 @@
 		9AD4395AE1DD33197E73BE3C /* Backup */ = {
 			isa = PBXGroup;
 			children = (
+				2312B0F673251BD2341E1A8C /* AndroidBackupImport.swift */,
 				739F45CE1142224E03EC64C8 /* BackupCrypto.swift */,
 				DF08EF06F6D64E9391F4803C /* BackupView.swift */,
 			);
@@ -356,6 +379,7 @@
 			buildConfigurationList = 3731BD5C61CD75851A192F5F /* Build configuration list for PBXNativeTarget "AnodeTests" */;
 			buildPhases = (
 				E680D5066B58EC7B7E3643D2 /* Sources */,
+				D172E2470A06F580C9475C44 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -441,6 +465,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D172E2470A06F580C9475C44 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				084C41825A563B3330848117 /* android-backup-v2.envelope.json in Resources */,
+				2E5126C1462580F26120945D /* android-backup-v2.payload.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -450,6 +483,7 @@
 			files = (
 				A6224B47493894306A83E8B2 /* AccountServices.swift in Sources */,
 				82630D9EA98E17C6500A62A5 /* Accounts.swift in Sources */,
+				31FAF738BF0F92390C57078F /* AndroidBackupImport.swift in Sources */,
 				00A7B493B3A136F8C0B79B78 /* AnodeApp.swift in Sources */,
 				F4BB5D199CB07380546CDDC6 /* AppLock.swift in Sources */,
 				79A370A3DF9E5C337E906B67 /* AssetLedger.swift in Sources */,
@@ -464,6 +498,7 @@
 				BFEB38F50B74F679A67F0299 /* ForumContent.swift in Sources */,
 				1097D0D18AC9AB57BB8E5FAB /* ForumImageView.swift in Sources */,
 				B1937B7C42BE2F7525BDDD23 /* ForumTransport.swift in Sources */,
+				D47DC4AE68A6633D7DB05A95 /* HostSafety.swift in Sources */,
 				F961C7A2585FA3242F4EB0B9 /* LoginView.swift in Sources */,
 				108E9CB0B39F8C756D1851DC /* NetworkTools.swift in Sources */,
 				F1DEF2AA8A35F08A05277749 /* NodeImage.swift in Sources */,
@@ -508,6 +543,7 @@
 			files = (
 				FE86B59A24E496971432F0BD /* AdvancedTests.swift in Sources */,
 				2FC5598BF3E18FAEAF54297D /* AnodeTests.swift in Sources */,
+				F728851EA0499FD3079CE0E8 /* PortingTests.swift in Sources */,
 				E8EF6E24A04A0128AA34C768 /* SSHIntegrationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

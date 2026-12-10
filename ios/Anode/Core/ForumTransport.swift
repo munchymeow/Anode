@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 enum ForumError: LocalizedError {
-    case invalidResponse, accessDenied, signedOut, invalidInput, rejected, noConnection
+    case invalidResponse, accessDenied, signedOut, invalidInput, rejected, noConnection, privateAddress
     case http(Int)
 
     var errorDescription: String? {
@@ -13,6 +13,7 @@ enum ForumError: LocalizedError {
         case .invalidInput: "请检查输入后重试。"
         case .rejected: "站点拒绝了该操作。"
         case .noConnection: "无法连接服务。请检查网络后重试。"
+        case .privateAddress: "目标域名解析到本机或内网地址，已拒绝连接。"
         case .http(let code): "服务返回 HTTP \(code)。"
         }
     }

@@ -36,13 +36,15 @@ struct StockWatch: Codable, Identifiable {
 
 enum RestockClient {
     static func check(_ item: StockWatch) async throws -> InventoryState {
-        guard let url = item.url else { throw ForumError.invalidInput }
+        guard let url = item.url, let host = url.host else { throw ForumError.invalidInput }
+        try await HostSafety.requirePublic(host)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.urlCredentialStorage = nil
         configuration.timeoutIntervalForResource = 15
-        let session = URLSession(configuration: configuration, delegate: RejectRedirects(), delegateQueue: nil)
+        let auditor = AuditedSessionDelegate()
+        let session = URLSession(configuration: configuration, delegate: auditor, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("text/html,application/xhtml+xml", forHTTPHeaderField: "Accept")
@@ -58,6 +60,7 @@ enum RestockClient {
             guard data.count < 1_500_000 else { throw ForumError.invalidResponse }
             data.append(byte)
         }
+        guard !auditor.violated else { throw ForumError.privateAddress }
         return try analyze(String(decoding: data, as: UTF8.self), positive: item.positive, negative: item.negative)
     }
 

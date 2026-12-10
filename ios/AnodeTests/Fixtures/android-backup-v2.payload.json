@@ -1,0 +1,343 @@
+{
+    "schemaVersion": 2,
+    "appVersion": "3.2.0-rc.4",
+    "exportedAtEpochMillis": 1760000000000,
+    "settings": {
+        "themeMode": "SYSTEM",
+        "purePitchAmoled": false,
+        "useDynamicColor": false,
+        "fontScale": 0.9,
+        "homeCardScale": 0.9,
+        "preferRandomCheckIn": false,
+        "pinnedCategorySlugs": [
+            "daily",
+            "tech",
+            "info",
+            "review",
+            "trade"
+        ],
+        "homepageCategoryOrder": [],
+        "includeBlockedTopics": false,
+        "preferRssFallback": false,
+        "nodeImageApiKey": "",
+        "seekMailApiKey": "",
+        "autoCheckUpdates": true,
+        "includePrereleaseUpdates": false,
+        "ignoredUpdateTag": "",
+        "awayDigestEnabled": true,
+        "awayDigestTriggerMode": "CUSTOM_DURATION",
+        "awayDigestThresholdMinutes": 60,
+        "recentSearchQueries": []
+    },
+    "radar": {
+        "pollingSettings": {
+            "isEnabled": true,
+            "keywordAlertsEnabled": true,
+            "replyTrackingEnabled": true,
+            "inboxPushEnabled": true,
+            "foregroundIntervalMinutes": 2,
+            "backgroundIntervalMinutes": 15,
+            "wifiOnlyInBackground": false,
+            "requireBatteryNotLowInBackground": false,
+            "quietHoursEnabled": false,
+            "quietStartMinuteOfDay": 1380,
+            "quietEndMinuteOfDay": 420
+        },
+        "keywordRules": [],
+        "trackedTopics": []
+    },
+    "blocklist": {
+        "blockedUsers": [
+            {
+                "uid": 7,
+                "username": "spam",
+                "avatarUrl": ""
+            }
+        ],
+        "contentFilter": {
+            "isEnabled": true,
+            "mutedCategorySlugs": [],
+            "rules": [
+                {
+                    "id": "r1",
+                    "pattern": "代充",
+                    "matchMode": "CONTAINS",
+                    "categorySlug": "",
+                    "isEnabled": true,
+                    "note": "",
+                    "createdAtEpochMillis": 0
+                },
+                {
+                    "id": "r2",
+                    "pattern": "off",
+                    "matchMode": "CONTAINS",
+                    "categorySlug": "",
+                    "isEnabled": false,
+                    "note": "",
+                    "createdAtEpochMillis": 0
+                }
+            ]
+        }
+    },
+    "bookmarks": [
+        {
+            "topicId": 101,
+            "accountUid": 0,
+            "summary": {
+                "id": 101,
+                "title": "收藏的帖子",
+                "categorySlug": "trade",
+                "categoryName": "交易",
+                "authorId": null,
+                "authorName": "alice",
+                "authorAvatarUrl": "",
+                "viewCount": 0,
+                "replyCount": 12,
+                "lastActivityIso": "2026-01-02T03:04:05Z",
+                "isPinned": false,
+                "requiredViewLevel": null,
+                "isRead": false,
+                "lastReadFloor": null,
+                "isLocked": false,
+                "isBookmarked": false,
+                "authorLevel": null,
+                "lastReplierName": null,
+                "drumstickCount": 0
+            },
+            "offlineDetailSnapshot": null,
+            "savedAtEpochMillis": 1796879933799,
+            "isSyncedWithServer": false
+        }
+    ],
+    "drafts": [],
+    "fleet": {
+        "panels": [
+            {
+                "id": "p1",
+                "name": "Komari",
+                "baseUrl": "https://probe.example.com",
+                "panelType": "KOMARI",
+                "resolvedPanelType": null,
+                "apiToken": "token-abc",
+                "notifyOnOffline": true,
+                "notifyOnRecovery": false,
+                "enabled": true,
+                "createdAtEpochMillis": 0
+            }
+        ],
+        "assets": [
+            {
+                "id": "a1",
+                "nickname": "Tokyo",
+                "providerName": "Provider",
+                "specsSummary": "",
+                "region": "",
+                "routeTag": "",
+                "tags": [
+                    "cn2",
+                    "gia"
+                ],
+                "renewalAmount": "36.5",
+                "currency": "USD",
+                "cyclePreset": "ANNUAL",
+                "customCycleDays": null,
+                "expiryDateIso": "2027-03-01",
+                "purchaseUrl": "",
+                "panelManageUrl": "",
+                "linkedProbeKey": null,
+                "monthlyTrafficQuotaGb": null,
+                "trafficResetDay": null,
+                "remindDaysBeforeExpiry": 7,
+                "autoRenew": false,
+                "autoRenewNote": "",
+                "notes": "备注",
+                "billingAnchorDay": null,
+                "createdAtEpochMillis": 0,
+                "updatedAtEpochMillis": 0,
+                "assetType": "VPS",
+                "domainName": null,
+                "registrarName": "",
+                "domainCreatedIso": null,
+                "rdapSyncedAtEpochMillis": null,
+                "rdapStatusTags": [],
+                "tlsHost": null,
+                "tlsPort": 443,
+                "tlsExpiresAtEpochMillis": null,
+                "tlsIssuer": "",
+                "tlsSubject": "",
+                "tlsCheckedAtEpochMillis": null,
+                "tlsCheckError": null
+            }
+        ],
+        "monitorSettings": {
+            "backgroundMonitorEnabled": true,
+            "pollIntervalMinutes": 15,
+            "wifiOnlyInBackground": false,
+            "requireBatteryNotLowInBackground": false,
+            "notifyOnRecovery": false
+        }
+    },
+    "restock": {
+        "watchItems": [
+            {
+                "id": "w1",
+                "title": "Plan A",
+                "rawUrl": "https://shop.example.com/cart?pid=1",
+                "resolvedOrderUrl": "https://shop.example.com/cart?pid=1",
+                "panelType": "GENERIC",
+                "priceHint": "",
+                "customInStockKeyword": "立即购买",
+                "customOutOfStockKeyword": "缺货",
+                "pollIntervalMinutes": 2,
+                "isEnabled": true,
+                "stockStatus": "UNKNOWN",
+                "lastCheckedEpochMillis": 0,
+                "lastRestockedEpochMillis": 0,
+                "consecutiveErrors": 0,
+                "lastErrorMessage": null,
+                "lastEvidenceSummary": "",
+                "sourceTopicId": null,
+                "createdAtEpochMillis": 1796879933803,
+                "alertWaveArmed": false,
+                "pollIntervalSeconds": 120,
+                "targetModifiedAtEpochMillis": 0
+            }
+        ],
+        "settings": {
+            "isMonitorEnabled": true,
+            "defaultPollIntervalMinutes": 2,
+            "backgroundIntervalMinutes": 15,
+            "wifiOnlyInBackground": false,
+            "requireBatteryNotLowInBackground": false,
+            "urgentNotificationsEnabled": true,
+            "flareSolverr": {
+                "enabled": false,
+                "baseUrl": "",
+                "maxTimeoutMillis": 60000
+            },
+            "cloudHost": {
+                "enabled": false,
+                "hostedServerId": null,
+                "hostedServerAliasSnapshot": "",
+                "keepAliveModeLabel": "",
+                "flareSolverrMode": "LOOPBACK_127_0_0_1",
+                "customFlareSolverrUrl": "",
+                "flareSolverrTimeoutMillis": 60000,
+                "usePushChannelOverride": false,
+                "pushCredentialUploadConsented": false,
+                "heartbeatDigestMode": "OFF",
+                "pendingRemoteSync": false,
+                "lastSyncedEpochMillis": 0,
+                "lastRemoteHeartbeatEpochMillis": 0,
+                "healthState": "UNCONFIGURED",
+                "lastErrorSummary": null
+            }
+        },
+        "remotePushOverride": null
+    },
+    "sshVault": {
+        "servers": [],
+        "customPresets": [],
+        "collapseState": {
+            "isVaultListCollapsed": false,
+            "collapsedGroupKeys": [],
+            "expandedServerIds": []
+        }
+    },
+    "seekMail": {
+        "localTagStore": {
+            "tags": [],
+            "mailTagIds": {},
+            "mailMailboxIds": {}
+        },
+        "localArchiveStore": {
+            "archivedMails": {},
+            "archivedAtMillis": {},
+            "deletedMailIds": []
+        },
+        "locallyReadMailIds": []
+    },
+    "overseasIntel": {
+        "filterConfig": {
+            "enabled": true,
+            "excludeGenericMarketingBuzz": true,
+            "excludeNonServerServices": true,
+            "requireMinimumHostingSignal": true,
+            "blockedMerchants": [],
+            "extraBlockedKeywords": []
+        },
+        "promoMonitorSettings": {
+            "notificationsEnabled": true,
+            "foregroundIntervalMinutes": 2,
+            "backgroundIntervalMinutes": 15,
+            "wifiOnlyInBackground": false,
+            "requireBatteryNotLowInBackground": false
+        }
+    },
+    "activity": {
+        "monitorSettings": {
+            "notificationsEnabled": false,
+            "foregroundIntervalMinutes": 3,
+            "backgroundIntervalMinutes": 15,
+            "wifiOnlyInBackground": false,
+            "requireBatteryNotLowInBackground": false
+        }
+    },
+    "trust": {
+        "sellerNotes": [],
+        "officialTradeApiKey": ""
+    },
+    "netBench": {
+        "maskTargetIp": true,
+        "includeClientNetwork": true,
+        "markdownStyle": "FULL_TABLE",
+        "includeReportImages": false
+    },
+    "valuation": {
+        "manualFxOverridesToCny": {}
+    },
+    "benchmarkBaselines": [],
+    "alertForwarding": {
+        "enabled": false,
+        "enabledEvents": [
+            "PROBE_OFFLINE",
+            "PROBE_RECOVERED",
+            "TRAFFIC_THRESHOLD",
+            "RESTOCK_AVAILABLE",
+            "RADAR_HIT",
+            "FORUM_INTERACTION",
+            "DIRECT_MESSAGE",
+            "ASSET_RENEWAL",
+            "OVERSEAS_PROMO",
+            "COMMUNITY_ACTIVITY",
+            "SSH_BENCHMARK"
+        ],
+        "telegram": {
+            "enabled": false,
+            "botToken": "",
+            "chatId": "",
+            "disableNotification": false,
+            "apiBaseUrl": "https://api.telegram.org",
+            "messageThreadId": null,
+            "botUsername": "",
+            "chatTitle": "",
+            "useCustomNotificationTypes": false,
+            "selectedNotificationTypes": null
+        },
+        "bark": {
+            "enabled": false,
+            "serverUrl": "https://api.day.app",
+            "deviceKey": "",
+            "sound": "",
+            "group": "Anode",
+            "isArchive": true
+        },
+        "webhook": {
+            "enabled": false,
+            "url": "",
+            "secretHeaderName": "X-Anode-Secret",
+            "secretValue": "",
+            "customHeaders": {}
+        }
+    }
+}

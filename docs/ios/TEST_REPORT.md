@@ -12,6 +12,8 @@
 | OpenSSH 受控集成 | 实际连接 loopback OpenSSH。验证第一次拒绝未知公钥、匹配指纹后认证成功、远端命令、SFTP 写读和拒绝变更指纹。 |
 | 网络与持久化 | HTML Base64、RSS、分页、403 验证页处理、查询编码、Cookie 作用域、账户隔离、Keychain、DiskStore。 |
 | 加密备份 | AES-256-GCM 往返、不同盐/随机数、错误口令及篡改拒绝。真实 iCloud Drive 手工往返待验收。 |
+| Android 备份互通 | 向量由 Android 工程内的 `BackupCryptoV2` 与 `NodePulseFullBackupBundle` 序列化器生成（临时测试，已移除，Android 源码无改动），口令含中文。iOS 解密结果与明文逐字节一致，错误口令被拒绝。导入覆盖收藏、过滤词、资产、补货、探针，重复导入保持幂等，已有记录优先。 |
+| 网络安全审计 | 并发 24 个请求各自轮换 Cookie，最终内存与钥匙串都保留全部 Cookie（actor 内读改写，审计未发现竞态，仅补回归测试）。地址分类表覆盖 IPv4 保留段、IPv6、映射、NAT64、6to4。`localhost` 被拒绝。账号删除后凭据、探针令牌、库文件均清除，单项失败不会中断其余清理。 |
 | 资产与高级服务 | 估值闰年/分角舍入、探针三种协议样本、SSH 跳板路径与环检测、邮件纯文本与验证码、补货关键词与验证页检测、drand 的 JavaScript 参考向量。 |
 
 CI 对 iPhone 与 iPad 各自执行构建和测试。既有 iPad 设备启动曾触发 CoreSimulator launchd 超时，随后新建 iPad（A16）模拟器完成验证。首轮全局编译旗标与 SwiftSoup 旗标冲突，已修复。后续 iPad 的系统浮动标签栏在 XCTest 中暴露为不同元素类型，新版将应用路由与标签选中状态独立保存，测试使用可见标签的中心坐标并确认进入目标页。添加 iPad 四方向配置后重新构建、打包并通过 iPad 界面回归。最新导航修改也在本机 iPhone 和 iPad 复验。

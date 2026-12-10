@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UserNotifications
 import WidgetKit
 
 struct AccountIndex: Codable {
@@ -121,16 +122,48 @@ final class Workspace {
         next.current = nil
         try open(nil, candidate: next)
         await active.invalidate()
-        try vault.remove(current.id)
-        try imageVault.remove(current.id)
-        try CredentialVault(service: "org.munchymeow.anode.ios.seekmail").remove(current.id)
-        try CredentialVault(service: "org.munchymeow.anode.ios.telegram").remove(current.id)
-        for host in accountLibrary.sshHosts ?? [] { try SSHConnections.vault.remove(host.id) }
-        for panel in accountLibrary.panels ?? [] { try ProbeClient.vault.remove(panel.id) }
+        // The account is already gone from the index. Every remaining cleanup runs even if one
+        // step fails, so no credential is left behind because an earlier item could not be removed.
+        var firstFailure: Error?
+        func cleanup(_ step: () throws -> Void) {
+            do { try step() } catch { firstFailure = firstFailure ?? error }
+        }
+        cleanup { try vault.remove(current.id) }
+        cleanup { try imageVault.remove(current.id) }
+        cleanup { try CredentialVault(service: "org.munchymeow.anode.ios.seekmail").remove(current.id) }
+        cleanup { try CredentialVault(service: "org.munchymeow.anode.ios.telegram").remove(current.id) }
+        for host in accountLibrary.sshHosts ?? [] { cleanup { try SSHConnections.vault.remove(host.id) } }
+        for panel in accountLibrary.panels ?? [] { cleanup { try ProbeClient.vault.remove(panel.id) } }
+        let reminders = (accountLibrary.watches ?? []).map { "restock-\($0.id)" }
+            + (accountLibrary.assets ?? []).map { "anode-renewal-\($0.id.uuidString)" }
+        let notifications = UNUserNotificationCenter.current()
+        notifications.removePendingNotificationRequests(withIdentifiers: reminders)
+        notifications.removeDeliveredNotifications(withIdentifiers: reminders)
         let libraryFile = disk.directory.appending(path: filename(current.id))
         if FileManager.default.fileExists(atPath: libraryFile.path) {
-            try FileManager.default.removeItem(at: libraryFile)
+            cleanup { try FileManager.default.removeItem(at: libraryFile) }
         }
+        if let firstFailure { throw firstFailure }
+    }
+
+    func importAndroidBackup(_ backup: AndroidBackupImport) throws -> AndroidBackupImport.Summary {
+        var next = library
+        let existingPanels = Set((next.panels ?? []).map(\.id))
+        let newTokens = backup.panels.filter { !existingPanels.contains($0.panel.id) && $0.token != nil }
+        backup.merge(into: &next)
+        var storedTokens: [UUID] = []
+        do {
+            for item in newTokens {
+                try ProbeClient.vault.write(Data((item.token ?? "").utf8), for: item.panel.id)
+                storedTokens.append(item.panel.id)
+            }
+            try disk.write(next, name: filename(index.current))
+        } catch {
+            for id in storedTokens { try? ProbeClient.vault.remove(id) }
+            throw error
+        }
+        library = next
+        return backup.summary
     }
 
     func updateLibrary(_ edit: (inout LocalLibrary) -> Void) {

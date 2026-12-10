@@ -29,12 +29,12 @@
 | SFTP 上传下载和探针终端 WebSocket（JschSftpClient、ProbePanelTerminalClient） | 文件导入导出、URLSession.WebSocketTask | P2 | 权限/中断、大文件、安全的 WebSocket 鉴权链 | 已实现列表、新建目录及有限大小上传下载，本机 OpenSSH 测试通过。探针 WebSocket 终端待实现 |
 | Seek 邮箱、API Key、标签、批量、隐私阅读与附件（data/mail、ui/mail） | 独立网络，HTML 消毒、本地标签与附件导出 | P2 | 无跨域 Cookie、禁脚本和跟踪资源、读写流 | 已实现独立 API Key、邮箱筛选、搜索分页与纯文本隐私阅读。附件、标签及批量操作待实现 |
 | OTP 与账单入库（domain/mail、notifications） | 移植提取，前台/远端选用，系统通知 action | P2 | 中英验证码、过期与去重，默认隐藏通知内容 | 已实现中英文 OTP 提取与限时复制。守望与邮件账单识别入库待实现 |
-| VPS 补货、本机及远端、探针部署、失联兜底（data/restock、ui/restock） | VPS 自托管 + BGTask，手动完成站点验证 | P2 | 安装/状态/卸载、路由安全、库存规则和重试 | 已实现前台 HTTPS 关键词检查及缺货转有货本地通知。面板规则、后台与云托管待实现 |
+| VPS 补货、本机及远端、探针部署、失联兜底（data/restock、ui/restock） | VPS 自托管 + BGTask，手动完成站点验证 | P2 | 安装/状态/卸载、路由安全、库存规则和重试 | 已实现前台 HTTPS 关键词检查及缺货转有货本地通知。请求前解析域名并拒绝本机与内网地址，连接完成后再核对实际远端地址。面板规则、后台与云托管待实现 |
 | Telegram 发现、14 类订阅、云端 12 类守护（ui/telegram、data/tgcloud） | HTTPS Bot API、自托管守护与有界兜底刷新 | P2 | 测试推送、订阅隔离、幂等部署与回退 | 已实现机器人验证、会话/话题发现和手动测试推送。分类订阅、反代与云托管待实现 |
 | 脉搏雷达、关注更新、Bark/Webhook（data/radar、domain/radar、data/alerts） | Swift 匹配规则、去重、合法目标与通知转发 | P2 | 拼写/正则、重复告警、远端断线与隐私 | 待实现 |
 | LowEndTalk、聚合/翻译、海外促销（data/overseas、ui/overseas） | 独立 API 会话，保留过滤/词典 | P2 | 服务响应、促销判定、翻译与失联降级 | 待实现 |
 | 社区活动、抽奖与 drand 验奖（data/activity、domain/activity、ui/activity） | 移植抽样算法，校验链/轮次与公开输入 | P2 | 固定 drand 向量、候选过滤、结果复算 | 已实现抽奖链接解析、drand 信标与确定性复算。活动聚合、发起抽奖与本地 BLS 验签待实现 |
 | 两类小组件、深链与快捷入口（widget、domain/widget、navigation） | WidgetKit、App Intents，脱敏 App Group 快照 | P3 | iPhone/iPad 刷新、多账号与隐私 | 已实现 Widget 快照与 App Intents。长时更新与真机签名待验收 |
-| v1/v2 备份、自动恢复日志（data/backup、domain/backup） | CryptoKit + PBKDF2，文件导出、iCloud 受控同步 | P3 | Android 测试向量、错误口令、篡改、事务恢复 | 已实现 iOS 资料加密文件、账号约束、预览与事务写入。Android 业务载荷导入与 iCloud 自动同步待实现 |
+| v1/v2 备份、自动恢复日志（data/backup、domain/backup） | CryptoKit + PBKDF2，文件导出、iCloud 受控同步 | P3 | Android 测试向量、错误口令、篡改、事务恢复 | 已实现 iOS 资料加密文件、账号约束、预览与事务写入。可解密 Android v2 加密文件（以 Android 自身加密类生成的向量验证），并把收藏、资产、补货监控、探针面板（令牌进入钥匙串）和全局关键词过滤合并导入。屏蔽用户、草稿、雷达规则、SSH 主机与密钥、SeekMail 本地数据、告警转发、设置等不导入，界面逐项列出。Android 完整备份导出、事务恢复日志与 iCloud 自动同步待实现 |
 | 应用锁、系统分享和推送 | LocalAuthentication、ShareLink、UserNotifications/APNs | P3 | 权限/签名、拒绝时降级、锁屏隐私 | 已实现 LocalAuthentication 门禁、文本分享和本地到期提醒。真机生物识别与 APNs 待验收/实现 |
 | APK 更新（data/update、ui/update） | iOS 发行渠道更新及发布日志链接 | P3 | 版本判断、商店/TestFlight 链接及离线状态 | 待实现 |

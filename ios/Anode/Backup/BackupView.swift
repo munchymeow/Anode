@@ -57,6 +57,7 @@ struct BackupView: View {
     @State private var exporting = false
     @State private var importing = false
     @State private var pending: LocalBackup?
+    @State private var pendingAndroid: AndroidBackupImport?
     @State private var status: String?
     @State private var busy = false
 
@@ -74,7 +75,7 @@ struct BackupView: View {
             } header: {
                 Text("加密备份")
             } footer: {
-                Text("备份包含当前账户的本地收藏、足迹、频道、草稿及 VPS 账本。可通过「文件」选择加密备份的保存位置。")
+                Text("备份包含当前账户的本地收藏、足迹、频道、草稿及 VPS 账本。Android 版加密备份可选择文件后合并导入收藏、资产、补货监控、探针面板和过滤词，其余数据不会导入。")
             }
         }
         .navigationTitle("备份与恢复")
@@ -118,6 +119,24 @@ struct BackupView: View {
         } message: { backup in
             Text("包含 \(backup.favorites.count) 条收藏和 \(backup.history.count) 条阅读足迹。")
         }
+        .confirmationDialog("合并 Android 备份？",
+                            isPresented: Binding(get: { pendingAndroid != nil }, set: { if !$0 { pendingAndroid = nil } }),
+                            titleVisibility: .visible, presenting: pendingAndroid) { backup in
+            Button("合并到当前账号") {
+                do {
+                    let summary = try workspace.importAndroidBackup(backup)
+                    status = "已合并 \(summary.favorites) 条收藏、\(summary.assets) 条资产、\(summary.watches) 个补货监控、\(summary.panels) 个探针面板、\(summary.mutedTerms) 个过滤词。"
+                } catch { status = error.localizedDescription }
+                imported = nil
+                pendingAndroid = nil
+            }
+        } message: { backup in
+            let summary = backup.summary
+            Text("""
+                可导入 \(summary.favorites) 条收藏、\(summary.assets) 条资产、\(summary.watches) 个补货监控、\(summary.panels) 个探针面板、\(summary.mutedTerms) 个过滤词。已有记录保持不变。
+                \(summary.skipped.joined(separator: "\n"))
+                """)
+        }
     }
 
     private func export() async {
@@ -140,6 +159,11 @@ struct BackupView: View {
         do {
             let passphrase = password
             let bytes = try await Task.detached { try BackupEnvelope.open(imported, password: passphrase) }.value
+            if AndroidBackupImport.isAndroidPayload(bytes) {
+                pendingAndroid = try AndroidBackupImport(payload: bytes)
+                password = ""
+                return
+            }
             let backup = try JSONDecoder().decode(LocalBackup.self, from: bytes)
             try backup.verify(destination: workspace.account?.identity.memberID)
             password = ""
