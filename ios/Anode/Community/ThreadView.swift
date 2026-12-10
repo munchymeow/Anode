@@ -195,6 +195,12 @@ struct ThreadView: View {
 
 struct MarkdownBody: View {
     let markdown: String
+    @State private var viewing: Photo?
+
+    private struct Photo: Identifiable {
+        let url: URL
+        var id: URL { url }
+    }
 
     private struct Block: Identifiable {
         let id: Int
@@ -232,15 +238,31 @@ struct MarkdownBody: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
                 } else {
-                    Text((try? AttributedString(markdown: block.text,
-                                               options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-                         ?? AttributedString(block.text))
-                        .textSelection(.enabled)
+                    ForEach(Array(block.text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
+                        if let url = imageURL(line) {
+                            Button("查看图片", systemImage: "photo") { viewing = Photo(url: url) }
+                                .buttonStyle(.bordered)
+                        } else if !line.isEmpty {
+                            Text((try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnly)))
+                                 ?? AttributedString(line))
+                                .textSelection(.enabled)
+                        }
+                    }
                 }
             }
         }
+        .sheet(item: $viewing) { ForumImageView(url: $0.url) }
         .environment(\.openURL, OpenURLAction { url in
             ["https", "http"].contains(url.scheme?.lowercased() ?? "") ? .systemAction : .discarded
         })
     }
+
+    private func imageURL(_ line: String) -> URL? {
+        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("!["), trimmed.hasSuffix(")"), let start = trimmed.range(of: "](") else { return nil }
+        let rawURL = String(trimmed[start.upperBound..<trimmed.index(before: trimmed.endIndex)])
+        guard let url = URL(string: rawURL, relativeTo: ForumURL.home)?.absoluteURL, url.scheme == "https" else { return nil }
+        return url
+    }
+
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 struct CommunityHome: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -196,6 +197,10 @@ struct FeedView: View {
             page = next
             more = result.more
             rss = result.rss
+            if isHome && reset {
+                WidgetSnapshot.save(WidgetSnapshot(count: result.topics.count, updated: .now), kind: WidgetSnapshot.forumKind)
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.forumKind)
+            }
             if !result.boards.isEmpty || isHome && reset {
                 workspace.updateLibrary { library in
                     if isHome && reset { library.feed = result.topics }

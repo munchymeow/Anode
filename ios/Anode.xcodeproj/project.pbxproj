@@ -8,27 +8,44 @@
 
 /* Begin PBXBuildFile section */
 		00A7B493B3A136F8C0B79B78 /* AnodeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73BA04614327C79C5F4DDA50 /* AnodeApp.swift */; };
+		0FB2385A45C4982D9DF273C2 /* Brand.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB77401061AD5723B72238DE /* Brand.xcassets */; };
 		108E9CB0B39F8C756D1851DC /* NetworkTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0862895E053248CEFC8B77A /* NetworkTools.swift */; };
+		1097D0D18AC9AB57BB8E5FAB /* ForumImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B6F35299D12386E43A1863 /* ForumImageView.swift */; };
+		121F58737B5B9AE83F793286 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */; };
 		1349828000C25919EB9C24BB /* ComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383986F9E9EDAEF46E314E91 /* ComposerView.swift */; };
+		1507FEC8403DA564C577ECBC /* Citadel in Frameworks */ = {isa = PBXBuildFile; productRef = 34031EC7036EABE09445727C /* Citadel */; };
 		1D01B7C9B915FB7F7B750970 /* SeekMail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CC51A8E9001B76EC9C3E124 /* SeekMail.swift */; };
 		2667C7E2CE526A233EB246A8 /* Valuation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66C8E8A9E6615D13396C493 /* Valuation.swift */; };
+		2715A630310C7296D7E6E277 /* SSHTerminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DF64B63E2817099E55A6B0 /* SSHTerminal.swift */; };
 		2FC5598BF3E18FAEAF54297D /* AnodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45649D0EF95CC738F65963B /* AnodeTests.swift */; };
+		435A590A50026D5868073441 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */; };
+		6B237DCE84BB660AFEFF4D0E /* TLSInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4BFCD5FDFF2136F5D7E6F22 /* TLSInspector.swift */; };
 		74395777ADAEA90D5ABA3F2B /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF08EF06F6D64E9391F4803C /* BackupView.swift */; };
 		79A370A3DF9E5C337E906B67 /* AssetLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44FA0A47E03F96CC4832D89B /* AssetLedger.swift */; };
+		79FEE916FB7969A845BA9A35 /* ProbePanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5218E9D3A7A62BB33EFC8FD /* ProbePanels.swift */; };
 		7A74B52D66BD0E0DD481D6F2 /* ThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09800AECC94E5F811C8DD43 /* ThreadView.swift */; };
 		82630D9EA98E17C6500A62A5 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7242DD286643122CA162351 /* Accounts.swift */; };
 		8EE02E60B55E03C2B41481DE /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA624D18189A8184E8D17CC6 /* Workspace.swift */; };
+		94DE6D7193C3B5EDC9DAABEF /* SFTPBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BCFD7C7E9B641C1EFD4E65 /* SFTPBrowser.swift */; };
 		98EDCEB051D9D352D2BA7166 /* CheckInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42B81AC187AFA51FBCA0AE3A /* CheckInView.swift */; };
+		A4538E4D2D12E5FF10A92210 /* Telegram.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACE28BDC32130EB30C4249 /* Telegram.swift */; };
 		A6224B47493894306A83E8B2 /* AccountServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8EB9139667694DDAABCC3E1 /* AccountServices.swift */; };
 		B1937B7C42BE2F7525BDDD23 /* ForumTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370EC72AC000BC58762F0F6B /* ForumTransport.swift */; };
 		BFEB38F50B74F679A67F0299 /* ForumContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45A4C39D82F8FDD9B9F5DE75 /* ForumContent.swift */; };
 		C1570DBAC9E7EB74F55F6CFC /* CommunityHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AAEC81BF17CE61C6603D68 /* CommunityHome.swift */; };
 		C849D0A05668D9101EBA83F7 /* AnodeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D43BD2CD95A547AE3A3BDDBD /* AnodeUITests.swift */; };
+		CDFCC9790B6C11B02E534F99 /* SSHHostList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 668ECD62BFD9C05173A9C623 /* SSHHostList.swift */; };
+		CFA4F8D395612859C2337878 /* AnodeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49007985EECF032343DF7149 /* AnodeWidgets.swift */; };
+		D7A3499A36112389F2767AE5 /* SSHConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2567907CAEA37AF9B912D360 /* SSHConnection.swift */; };
+		DC74374E09B3E7083C0F4CFB /* AnodeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 32AA270C94AF311F6F3B2D00 /* AnodeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DE8D5D992FC07E93540C89DB /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 609EBAE3F61706C2B505C1B8 /* Shortcuts.swift */; };
+		E8EF6E24A04A0128AA34C768 /* SSHIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD9F3ACA75ACC87662F44B /* SSHIntegrationTests.swift */; };
 		F1DEF2AA8A35F08A05277749 /* NodeImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3923801284E4C54C35F0069A /* NodeImage.swift */; };
 		F3FB34F55E6C06E499C7DF99 /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = BDC19B23126821A1CAEF6AC5 /* SwiftSoup */; };
 		F4BB5D199CB07380546CDDC6 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A677B0E6775C8C3B6BD5D654 /* AppLock.swift */; };
 		F926BAA4B70F42D4DD6CC82C /* BackupCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739F45CE1142224E03EC64C8 /* BackupCrypto.swift */; };
 		F961C7A2585FA3242F4EB0B9 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F847583191A859D4A5653AD3 /* LoginView.swift */; };
+		FE86B59A24E496971432F0BD /* AdvancedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA21071919106B2F160377F /* AdvancedTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,6 +56,13 @@
 			remoteGlobalIDString = E5DDD33463FAD25CE8F1E825;
 			remoteInfo = Anode;
 		};
+		527C36FD668C75FA4CA9A843 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0487FE66E6541A11E64DD0C9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 082B5AD5D9D568E11993F49D;
+			remoteInfo = AnodeWidgets;
+		};
 		90392D82E1FC366A631094EB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 0487FE66E6541A11E64DD0C9 /* Project object */;
@@ -48,8 +72,24 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		641A60071101CFD757B6BCBB /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DC74374E09B3E7083C0F4CFB /* AnodeWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		1575E76F6938ACBAEB2ED248 /* Anode.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Anode.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2567907CAEA37AF9B912D360 /* SSHConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHConnection.swift; sourceTree = "<group>"; };
+		32AA270C94AF311F6F3B2D00 /* AnodeWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AnodeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		370EC72AC000BC58762F0F6B /* ForumTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForumTransport.swift; sourceTree = "<group>"; };
 		383986F9E9EDAEF46E314E91 /* ComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerView.swift; sourceTree = "<group>"; };
 		3923801284E4C54C35F0069A /* NodeImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeImage.swift; sourceTree = "<group>"; };
@@ -57,17 +97,30 @@
 		42B81AC187AFA51FBCA0AE3A /* CheckInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInView.swift; sourceTree = "<group>"; };
 		44FA0A47E03F96CC4832D89B /* AssetLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetLedger.swift; sourceTree = "<group>"; };
 		45A4C39D82F8FDD9B9F5DE75 /* ForumContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForumContent.swift; sourceTree = "<group>"; };
+		49007985EECF032343DF7149 /* AnodeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeWidgets.swift; sourceTree = "<group>"; };
 		4CC51A8E9001B76EC9C3E124 /* SeekMail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeekMail.swift; sourceTree = "<group>"; };
+		5BA21071919106B2F160377F /* AdvancedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedTests.swift; sourceTree = "<group>"; };
 		5EA46A2778E392DF79C2B736 /* AnodeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AnodeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		609EBAE3F61706C2B505C1B8 /* Shortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
+		668ECD62BFD9C05173A9C623 /* SSHHostList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHHostList.swift; sourceTree = "<group>"; };
 		739F45CE1142224E03EC64C8 /* BackupCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCrypto.swift; sourceTree = "<group>"; };
 		73BA04614327C79C5F4DDA50 /* AnodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeApp.swift; sourceTree = "<group>"; };
+		9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
+		A2BCFD7C7E9B641C1EFD4E65 /* SFTPBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPBrowser.swift; sourceTree = "<group>"; };
 		A66C8E8A9E6615D13396C493 /* Valuation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Valuation.swift; sourceTree = "<group>"; };
 		A677B0E6775C8C3B6BD5D654 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
+		AAFD9F3ACA75ACC87662F44B /* SSHIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHIntegrationTests.swift; sourceTree = "<group>"; };
+		B4B6F35299D12386E43A1863 /* ForumImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForumImageView.swift; sourceTree = "<group>"; };
+		C4BFCD5FDFF2136F5D7E6F22 /* TLSInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSInspector.swift; sourceTree = "<group>"; };
 		CA624D18189A8184E8D17CC6 /* Workspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
 		D0862895E053248CEFC8B77A /* NetworkTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTools.swift; sourceTree = "<group>"; };
 		D09800AECC94E5F811C8DD43 /* ThreadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadView.swift; sourceTree = "<group>"; };
 		D43BD2CD95A547AE3A3BDDBD /* AnodeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeUITests.swift; sourceTree = "<group>"; };
+		D4DF64B63E2817099E55A6B0 /* SSHTerminal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHTerminal.swift; sourceTree = "<group>"; };
+		DB77401061AD5723B72238DE /* Brand.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Brand.xcassets; sourceTree = "<group>"; };
 		DF08EF06F6D64E9391F4803C /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
+		E5218E9D3A7A62BB33EFC8FD /* ProbePanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbePanels.swift; sourceTree = "<group>"; };
+		F0ACE28BDC32130EB30C4249 /* Telegram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Telegram.swift; sourceTree = "<group>"; };
 		F45649D0EF95CC738F65963B /* AnodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodeTests.swift; sourceTree = "<group>"; };
 		F7242DD286643122CA162351 /* Accounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accounts.swift; sourceTree = "<group>"; };
 		F847583191A859D4A5653AD3 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
@@ -81,6 +134,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F3FB34F55E6C06E499C7DF99 /* SwiftSoup in Frameworks */,
+				1507FEC8403DA564C577ECBC /* Citadel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,7 +144,9 @@
 		1399944C4CF200E33A47E5E1 /* AnodeTests */ = {
 			isa = PBXGroup;
 			children = (
+				5BA21071919106B2F160377F /* AdvancedTests.swift */,
 				F45649D0EF95CC738F65963B /* AnodeTests.swift */,
+				AAFD9F3ACA75ACC87662F44B /* SSHIntegrationTests.swift */,
 			);
 			path = AnodeTests;
 			sourceTree = "<group>";
@@ -99,11 +155,14 @@
 			isa = PBXGroup;
 			children = (
 				73BA04614327C79C5F4DDA50 /* AnodeApp.swift */,
+				DB77401061AD5723B72238DE /* Brand.xcassets */,
 				8C511B583326E1166BEDC187 /* Assets */,
 				9AD4395AE1DD33197E73BE3C /* Backup */,
 				DF0AFA394C8CD6335D3BB517 /* Community */,
 				42DDBD964D664E6A9D99325D /* Core */,
 				4E9B119789E071AF077B4B4D /* Mail */,
+				EBB3DBEF5334730AA9CAE586 /* Monitoring */,
+				B8F0EC278AF55F096B6A158B /* Terminal */,
 			);
 			path = Anode;
 			sourceTree = "<group>";
@@ -114,6 +173,7 @@
 				F7242DD286643122CA162351 /* Accounts.swift */,
 				A677B0E6775C8C3B6BD5D654 /* AppLock.swift */,
 				370EC72AC000BC58762F0F6B /* ForumTransport.swift */,
+				609EBAE3F61706C2B505C1B8 /* Shortcuts.swift */,
 				CA624D18189A8184E8D17CC6 /* Workspace.swift */,
 			);
 			path = Core;
@@ -133,6 +193,8 @@
 				3F299C59446A38A803AF01A0 /* Anode */,
 				1399944C4CF200E33A47E5E1 /* AnodeTests */,
 				BA30E7D34F7E4EA53163D6F8 /* AnodeUITests */,
+				DE0B95C80302D8A9641C394D /* AnodeWidgets */,
+				FD0884705E154A2BB14D65EE /* Shared */,
 				88EFB3F638BCE3F76457F664 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -143,6 +205,7 @@
 				1575E76F6938ACBAEB2ED248 /* Anode.app */,
 				5EA46A2778E392DF79C2B736 /* AnodeTests.xctest */,
 				3E65AFE10975C703A5FF57A7 /* AnodeUITests.xctest */,
+				32AA270C94AF311F6F3B2D00 /* AnodeWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -152,6 +215,7 @@
 			children = (
 				44FA0A47E03F96CC4832D89B /* AssetLedger.swift */,
 				D0862895E053248CEFC8B77A /* NetworkTools.swift */,
+				C4BFCD5FDFF2136F5D7E6F22 /* TLSInspector.swift */,
 				A66C8E8A9E6615D13396C493 /* Valuation.swift */,
 			);
 			path = Assets;
@@ -166,12 +230,31 @@
 			path = Backup;
 			sourceTree = "<group>";
 		};
+		B8F0EC278AF55F096B6A158B /* Terminal */ = {
+			isa = PBXGroup;
+			children = (
+				A2BCFD7C7E9B641C1EFD4E65 /* SFTPBrowser.swift */,
+				2567907CAEA37AF9B912D360 /* SSHConnection.swift */,
+				668ECD62BFD9C05173A9C623 /* SSHHostList.swift */,
+				D4DF64B63E2817099E55A6B0 /* SSHTerminal.swift */,
+			);
+			path = Terminal;
+			sourceTree = "<group>";
+		};
 		BA30E7D34F7E4EA53163D6F8 /* AnodeUITests */ = {
 			isa = PBXGroup;
 			children = (
 				D43BD2CD95A547AE3A3BDDBD /* AnodeUITests.swift */,
 			);
 			path = AnodeUITests;
+			sourceTree = "<group>";
+		};
+		DE0B95C80302D8A9641C394D /* AnodeWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				49007985EECF032343DF7149 /* AnodeWidgets.swift */,
+			);
+			path = AnodeWidgets;
 			sourceTree = "<group>";
 		};
 		DF0AFA394C8CD6335D3BB517 /* Community */ = {
@@ -182,6 +265,7 @@
 				F9AAEC81BF17CE61C6603D68 /* CommunityHome.swift */,
 				383986F9E9EDAEF46E314E91 /* ComposerView.swift */,
 				45A4C39D82F8FDD9B9F5DE75 /* ForumContent.swift */,
+				B4B6F35299D12386E43A1863 /* ForumImageView.swift */,
 				F847583191A859D4A5653AD3 /* LoginView.swift */,
 				3923801284E4C54C35F0069A /* NodeImage.swift */,
 				D09800AECC94E5F811C8DD43 /* ThreadView.swift */,
@@ -189,9 +273,43 @@
 			path = Community;
 			sourceTree = "<group>";
 		};
+		EBB3DBEF5334730AA9CAE586 /* Monitoring */ = {
+			isa = PBXGroup;
+			children = (
+				E5218E9D3A7A62BB33EFC8FD /* ProbePanels.swift */,
+				F0ACE28BDC32130EB30C4249 /* Telegram.swift */,
+			);
+			path = Monitoring;
+			sourceTree = "<group>";
+		};
+		FD0884705E154A2BB14D65EE /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				9662E5AECEAF1F583B124776 /* WidgetSnapshot.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		082B5AD5D9D568E11993F49D /* AnodeWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 42E41EAB2BBE0C68B245EF2C /* Build configuration list for PBXNativeTarget "AnodeWidgets" */;
+			buildPhases = (
+				5A6AF65E781ED79241F3FFA5 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AnodeWidgets;
+			packageProductDependencies = (
+			);
+			productName = AnodeWidgets;
+			productReference = 32AA270C94AF311F6F3B2D00 /* AnodeWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		2A1EAB01FEF70CA42AAD0CA1 /* AnodeUITests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = C12835037D8F8DEC2D00644C /* Build configuration list for PBXNativeTarget "AnodeUITests" */;
@@ -233,15 +351,19 @@
 			buildConfigurationList = 9B071EB2A97F1CBA8D0E385D /* Build configuration list for PBXNativeTarget "Anode" */;
 			buildPhases = (
 				29D9ED610BC18C1B96B8E932 /* Sources */,
+				CBF95A27C085F2F549411581 /* Resources */,
 				8B83CAE0A4C808188F3FAD94 /* Frameworks */,
+				641A60071101CFD757B6BCBB /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				152CD8DC78D5469708EA77FF /* PBXTargetDependency */,
 			);
 			name = Anode;
 			packageProductDependencies = (
 				BDC19B23126821A1CAEF6AC5 /* SwiftSoup */,
+				34031EC7036EABE09445727C /* Citadel */,
 			);
 			productName = Anode;
 			productReference = 1575E76F6938ACBAEB2ED248 /* Anode.app */;
@@ -271,6 +393,7 @@
 			mainGroup = 56798CB8409B046ED935694E;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				5A06737100A983098DB67786 /* XCRemoteSwiftPackageReference "Citadel" */,
 				E03F20BA2420DEF9F9CFA42F /* XCRemoteSwiftPackageReference "SwiftSoup" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -279,11 +402,23 @@
 			projectRoot = "";
 			targets = (
 				E5DDD33463FAD25CE8F1E825 /* Anode */,
+				082B5AD5D9D568E11993F49D /* AnodeWidgets */,
 				DBE32D7EA749EE3EE62A8084 /* AnodeTests */,
 				2A1EAB01FEF70CA42AAD0CA1 /* AnodeUITests */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CBF95A27C085F2F549411581 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0FB2385A45C4982D9DF273C2 /* Brand.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		29D9ED610BC18C1B96B8E932 /* Sources */ = {
@@ -301,14 +436,33 @@
 				C1570DBAC9E7EB74F55F6CFC /* CommunityHome.swift in Sources */,
 				1349828000C25919EB9C24BB /* ComposerView.swift in Sources */,
 				BFEB38F50B74F679A67F0299 /* ForumContent.swift in Sources */,
+				1097D0D18AC9AB57BB8E5FAB /* ForumImageView.swift in Sources */,
 				B1937B7C42BE2F7525BDDD23 /* ForumTransport.swift in Sources */,
 				F961C7A2585FA3242F4EB0B9 /* LoginView.swift in Sources */,
 				108E9CB0B39F8C756D1851DC /* NetworkTools.swift in Sources */,
 				F1DEF2AA8A35F08A05277749 /* NodeImage.swift in Sources */,
+				79FEE916FB7969A845BA9A35 /* ProbePanels.swift in Sources */,
+				94DE6D7193C3B5EDC9DAABEF /* SFTPBrowser.swift in Sources */,
+				D7A3499A36112389F2767AE5 /* SSHConnection.swift in Sources */,
+				CDFCC9790B6C11B02E534F99 /* SSHHostList.swift in Sources */,
+				2715A630310C7296D7E6E277 /* SSHTerminal.swift in Sources */,
 				1D01B7C9B915FB7F7B750970 /* SeekMail.swift in Sources */,
+				DE8D5D992FC07E93540C89DB /* Shortcuts.swift in Sources */,
+				6B237DCE84BB660AFEFF4D0E /* TLSInspector.swift in Sources */,
+				A4538E4D2D12E5FF10A92210 /* Telegram.swift in Sources */,
 				7A74B52D66BD0E0DD481D6F2 /* ThreadView.swift in Sources */,
 				2667C7E2CE526A233EB246A8 /* Valuation.swift in Sources */,
+				121F58737B5B9AE83F793286 /* WidgetSnapshot.swift in Sources */,
 				8EE02E60B55E03C2B41481DE /* Workspace.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A6AF65E781ED79241F3FFA5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CFA4F8D395612859C2337878 /* AnodeWidgets.swift in Sources */,
+				435A590A50026D5868073441 /* WidgetSnapshot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -324,13 +478,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FE86B59A24E496971432F0BD /* AdvancedTests.swift in Sources */,
 				2FC5598BF3E18FAEAF54297D /* AnodeTests.swift in Sources */,
+				E8EF6E24A04A0128AA34C768 /* SSHIntegrationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		152CD8DC78D5469708EA77FF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 082B5AD5D9D568E11993F49D /* AnodeWidgets */;
+			targetProxy = 527C36FD668C75FA4CA9A843 /* PBXContainerItemProxy */;
+		};
 		4926CEE042FD1E3D6DB95DB7 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = E5DDD33463FAD25CE8F1E825 /* Anode */;
@@ -348,8 +509,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/AppGroup.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = "Config/Anode-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Anode;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "使用 Face ID 解锁 Anode 并保护本地社区数据。";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接你主动指定的局域网主机以测试 TCP 延迟。";
@@ -429,6 +592,25 @@
 				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
+		};
+		4333AC229FE10718C2E0EFE1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/AppGroup.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.munchymeow.anode.ios.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
 		};
 		5D99F3F45E9A8413FBDD6CC9 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -523,8 +705,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/AppGroup.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = "Config/Anode-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Anode;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "使用 Face ID 解锁 Anode 并保护本地社区数据。";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接你主动指定的局域网主机以测试 TCP 延迟。";
@@ -573,6 +757,25 @@
 			};
 			name = Debug;
 		};
+		C356025108BFA423B448F58D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/AppGroup.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.munchymeow.anode.ios.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -581,6 +784,15 @@
 			buildConfigurations = (
 				988CFE1B42B74A2EDAF9C55D /* Debug */,
 				7226A195D8EDC1838B561506 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		42E41EAB2BBE0C68B245EF2C /* Build configuration list for PBXNativeTarget "AnodeWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C356025108BFA423B448F58D /* Debug */,
+				4333AC229FE10718C2E0EFE1 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -615,6 +827,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		5A06737100A983098DB67786 /* XCRemoteSwiftPackageReference "Citadel" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/orlandos-nl/Citadel.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.12.1;
+			};
+		};
 		E03F20BA2420DEF9F9CFA42F /* XCRemoteSwiftPackageReference "SwiftSoup" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/scinfu/SwiftSoup.git";
@@ -626,6 +846,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		34031EC7036EABE09445727C /* Citadel */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A06737100A983098DB67786 /* XCRemoteSwiftPackageReference "Citadel" */;
+			productName = Citadel;
+		};
 		BDC19B23126821A1CAEF6AC5 /* SwiftSoup */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E03F20BA2420DEF9F9CFA42F /* XCRemoteSwiftPackageReference "SwiftSoup" */;

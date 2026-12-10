@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WidgetKit
 
 struct AccountIndex: Codable {
     var accounts: [Account] = []
@@ -19,6 +20,8 @@ struct LocalLibrary: Codable {
     var feed: [Topic]?
     var draft: String?
     var assets: [AssetRecord]?
+    var sshHosts: [SSHHost]?
+    var panels: [ProbePanel]?
     var boards: [Board]?
     var hiddenBoards: Set<String>?
 }
@@ -109,27 +112,21 @@ final class Workspace {
     func removeCurrent() async throws {
         guard let current = account else { return }
         let active = community.transport
-        // Local sign-out must still be possible when the server is unreachable.
-        await active.invalidate()
-        guard current.id == account?.id else { return }
-        let saved = try vault.get(current.id)
-        try vault.remove(current.id)
-        do { try imageVault.remove(current.id) }
-        catch {
-            if let saved { try vault.set(saved, for: current.id) }
-            try open(current.id, persist: false)
-            throw error
-        }
+        let accountLibrary = library
         var next = index
         next.accounts.removeAll { $0.id == current.id }
         next.current = nil
-        do { try open(nil, candidate: next) }
-        catch {
-            community = Community(transport: ForumTransport())
-            index = next
-            library = LocalLibrary()
-            generation = UUID()
-            throw error
+        try open(nil, candidate: next)
+        await active.invalidate()
+        try vault.remove(current.id)
+        try imageVault.remove(current.id)
+        try CredentialVault(service: "org.munchymeow.anode.ios.seekmail").remove(current.id)
+        try CredentialVault(service: "org.munchymeow.anode.ios.telegram").remove(current.id)
+        for host in accountLibrary.sshHosts ?? [] { try SSHConnections.vault.remove(host.id) }
+        for panel in accountLibrary.panels ?? [] { try ProbeClient.vault.remove(panel.id) }
+        let libraryFile = disk.directory.appending(path: filename(current.id))
+        if FileManager.default.fileExists(atPath: libraryFile.path) {
+            try FileManager.default.removeItem(at: libraryFile)
         }
     }
 
@@ -179,6 +176,11 @@ final class Workspace {
         if persist { try disk.write(next, name: "accounts.json") }
         let old = community.transport
         community = Community(transport: ForumTransport(credentials: credentials, accountID: id, vault: vault))
+        if next.current != index.current {
+            WidgetSnapshot.save(nil, kind: WidgetSnapshot.forumKind)
+            WidgetSnapshot.save(nil, kind: WidgetSnapshot.serversKind)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         index = next
         library = contents
         generation = UUID()

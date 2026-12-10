@@ -38,7 +38,7 @@ jobs:
         run: |
           xcodebuild -version
           SIM_ID=$(xcrun simctl list devices available --json | python3 -c \
-            'import json, os, sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for r in sorted(devices, reverse=True) if ".iOS-" in r for d in devices[r] if d["name"].startswith(os.environ["PLATFORM_FAMILY"])))')
+            'import json, os, sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for r in sorted(devices, reverse=True) if ".iOS-" in r for d in devices[r] if d["name"].startswith({"iPad":"iPad Air","iPhone":"iPhone"}[os.environ["PLATFORM_FAMILY"]])))')
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
       - name: Analyze and build
         run: |
@@ -46,6 +46,7 @@ jobs:
           xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
             -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData analyze build
       - name: Run unit and UI tests
+        timeout-minutes: 12
         run: |
           xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
             -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData \

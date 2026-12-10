@@ -289,11 +289,17 @@ struct ToolboxView: View {
                 NavigationLink {
                     ValuationView()
                 } label: { Label("VPS 剩余价值", systemImage: "calculator") }
+                NavigationLink { ProbePanelList() } label: { Label("探针监控", systemImage: "point.3.connected.trianglepath.dotted") }
                 NavigationLink { AssetLedger() } label: { Label("VPS 账本", systemImage: "server.rack") }
                 NavigationLink { RDAPView() } label: { Label("域名 RDAP", systemImage: "globe") }
+                NavigationLink { TLSInspectorView() } label: { Label("TLS 证书", systemImage: "checkmark.shield") }
+            }
+            Section("通知") {
+                NavigationLink { TelegramSettingsView() } label: { Label("Telegram Bot", systemImage: "paperplane") }
             }
             Section("网络") {
                 NavigationLink { TCPProbeView() } label: { Label("TCPing", systemImage: "waveform.path") }
+                NavigationLink { SSHHostList() } label: { Label("SSH 主机", systemImage: "terminal") }
             }
         }
         .navigationTitle("功能栏")

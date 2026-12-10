@@ -213,6 +213,15 @@ enum JSONValue: Codable, Sendable {
         }
     }
 
+    var double: Double? {
+        switch self {
+        case .number(let value): value
+        case .integer(let value): Double(value)
+        case .string(let value): Double(value)
+        default: nil
+        }
+    }
+
     var flag: Bool? {
         if case .bool(let value) = self { return value }
         if integer == 1 || string?.lowercased() == "true" { return true }

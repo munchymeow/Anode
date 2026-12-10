@@ -26,7 +26,7 @@ struct AnodeApp: App {
 
 struct AppTabs: View {
     @Environment(Workspace.self) private var workspace
-    @State private var tab = 0
+    @AppStorage("anode.route") private var tab = 0
 
     var body: some View {
         TabView(selection: $tab) {
@@ -38,6 +38,12 @@ struct AppTabs: View {
                 .tabItem { Label("我的", systemImage: "person.crop.circle") }.tag(2)
         }
         .id(workspace.generation)
+        .onOpenURL { url in
+            guard url.scheme == "anode", url.user == nil, url.password == nil, url.port == nil,
+                  url.path.isEmpty, url.query == nil, url.fragment == nil else { return }
+            if url.host == "tools" { tab = 1 }
+            else if url.host == "community" { tab = 0 }
+        }
         .alert("Anode", isPresented: Binding(
             get: { workspace.failure != nil },
             set: { if !$0 { workspace.failure = nil } }
