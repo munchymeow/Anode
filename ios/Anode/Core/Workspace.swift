@@ -1,0 +1,187 @@
+import Foundation
+import Observation
+
+struct AccountIndex: Codable {
+    var accounts: [Account] = []
+    var current: UUID?
+}
+
+struct ReadingRecord: Codable, Identifiable {
+    var id: Int64 { topic.id }
+    let topic: Topic
+    let page: Int
+    let floor: Int64?
+}
+
+struct LocalLibrary: Codable {
+    var favorites: [Topic] = []
+    var history: [ReadingRecord] = []
+    var feed: [Topic]?
+    var draft: String?
+    var assets: [AssetRecord]?
+    var boards: [Board]?
+    var hiddenBoards: Set<String>?
+}
+
+struct DiskStore {
+    let directory: URL
+
+    func read<Value: Decodable>(_ name: String, as type: Value.Type) throws -> Value? {
+        let url = directory.appending(path: name)
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return try JSONDecoder().decode(type, from: Data(contentsOf: url))
+    }
+
+    func write<Value: Encodable>(_ value: Value, name: String) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var folder = directory
+        var attributes = URLResourceValues()
+        attributes.isExcludedFromBackup = true
+        try folder.setResourceValues(attributes)
+        try JSONEncoder().encode(value).write(to: directory.appending(path: name),
+                                               options: [.atomic, .completeFileProtection])
+    }
+}
+
+@MainActor @Observable
+final class Workspace {
+    private let disk: DiskStore
+    private let vault: CredentialVault
+    private let imageVault = CredentialVault(service: "org.munchymeow.anode.ios.nodeimage")
+    private(set) var index: AccountIndex
+    private(set) var library = LocalLibrary()
+    private(set) var community = Community(transport: ForumTransport())
+    private(set) var generation = UUID()
+    var failure: String?
+
+    var account: Account? { index.accounts.first { $0.id == index.current } }
+
+    init(directory: URL = URL.applicationSupportDirectory.appending(path: "Anode"),
+         vault: CredentialVault = CredentialVault()) {
+        disk = DiskStore(directory: directory)
+        self.vault = vault
+        index = AccountIndex()
+        do {
+            index = try disk.read("accounts.json", as: AccountIndex.self) ?? AccountIndex()
+            try open(index.current, persist: false)
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    func select(_ id: UUID?) {
+        do { try open(id) }
+        catch { failure = error.localizedDescription }
+    }
+
+    func accept(_ credentials: ForumCredentials) async throws {
+        let candidate = ForumTransport(credentials: credentials)
+        defer { Task { await candidate.invalidate() } }
+        let identity = try ForumParser.identity(await candidate.get("/"))
+        try Task.checkCancellation()
+        guard let snapshot = await candidate.snapshot() else { throw ForumError.signedOut }
+        let id = index.accounts.first { $0.identity.memberID == identity.memberID }?.id ?? UUID()
+        let previousCredentials = try vault.get(id)
+        let previousIndex = index
+        try vault.set(snapshot, for: id)
+        index.accounts.removeAll { $0.id == id }
+        index.accounts.append(Account(id: id, identity: identity))
+        do { try open(id) }
+        catch {
+            index = previousIndex
+            if let previousCredentials { try vault.set(previousCredentials, for: id) }
+            else { try vault.remove(id) }
+            throw error
+        }
+    }
+
+    func imageKey() throws -> String? {
+        guard let id = account?.id else { throw ForumError.signedOut }
+        return try imageVault.read(id).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    func saveImageKey(_ key: String, for id: UUID) throws {
+        guard id == account?.id else { throw CancellationError() }
+        if key.isEmpty { try imageVault.remove(id) }
+        else { try imageVault.write(Data(key.utf8), for: id) }
+    }
+
+    func removeCurrent() async throws {
+        guard let current = account else { return }
+        let active = community.transport
+        // Local sign-out must still be possible when the server is unreachable.
+        await active.invalidate()
+        guard current.id == account?.id else { return }
+        let saved = try vault.get(current.id)
+        try vault.remove(current.id)
+        do { try imageVault.remove(current.id) }
+        catch {
+            if let saved { try vault.set(saved, for: current.id) }
+            try open(current.id, persist: false)
+            throw error
+        }
+        var next = index
+        next.accounts.removeAll { $0.id == current.id }
+        next.current = nil
+        do { try open(nil, candidate: next) }
+        catch {
+            community = Community(transport: ForumTransport())
+            index = next
+            library = LocalLibrary()
+            generation = UUID()
+            throw error
+        }
+    }
+
+    func updateLibrary(_ edit: (inout LocalLibrary) -> Void) {
+        do {
+            var next = library
+            edit(&next)
+            try disk.write(next, name: filename(index.current))
+            library = next
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    func remember(_ page: ThreadPage, floor: Int64? = nil) {
+        updateLibrary {
+            $0.history.removeAll { $0.id == page.topic.id }
+            $0.history.insert(ReadingRecord(topic: page.topic, page: page.page, floor: floor), at: 0)
+            $0.history = Array($0.history.prefix(250))
+        }
+    }
+
+    func favorite(_ topic: Topic) {
+        updateLibrary {
+            if $0.favorites.contains(where: { $0.id == topic.id }) {
+                $0.favorites.removeAll { $0.id == topic.id }
+            } else {
+                $0.favorites.insert(topic, at: 0)
+            }
+        }
+    }
+
+    private func filename(_ id: UUID?) -> String { "library-\(id?.uuidString ?? "guest").json" }
+
+    private func open(_ id: UUID?, persist: Bool = true, candidate: AccountIndex? = nil) throws {
+        var next = candidate ?? index
+        let credentials: ForumCredentials?
+        if let id {
+            guard next.accounts.contains(where: { $0.id == id }) else { throw ForumError.invalidInput }
+            credentials = try vault.get(id)
+            guard credentials != nil else { throw ForumError.signedOut }
+        } else {
+            credentials = nil
+        }
+        let contents = try disk.read(filename(id), as: LocalLibrary.self) ?? LocalLibrary()
+        next.current = id
+        if persist { try disk.write(next, name: "accounts.json") }
+        let old = community.transport
+        community = Community(transport: ForumTransport(credentials: credentials, accountID: id, vault: vault))
+        index = next
+        library = contents
+        generation = UUID()
+        Task { await old.invalidate() }
+    }
+}
