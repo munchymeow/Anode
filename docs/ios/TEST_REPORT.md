@@ -4,11 +4,11 @@
 
 | 检查 | 结果 |
 | --- | --- |
-| Android 原项目 Debug 编译与回归套件 | `assembleDebug` 与 `testDebugUnitTest` 均成功。1662 个测试，2 个跳过，0 个失败。 |
+| Android 原项目 Debug 编译与回归套件 | `assembleDebug` 与 `testDebugUnitTest` 均成功，最后一次强制重跑（`--rerun --no-build-cache`，4 分 47 秒）为 1662 个测试，2 个跳过，0 个失败。与基线 `fbb329c` 对比，Android 源码、Gradle 脚本无差异。 |
 | iOS Debug 与 Widget 扩展 | Xcode 构建和 XCTest 构建通过，可安装到 Simulator。 |
-| iPhone 17 Pro 本地运行 | 最新本地 Debug 运行了 18 个测试，0 个失败。含 1 项访客导航 UI 测试与 1 项受控 OpenSSH 集成测试。 |
-| iPad（A16）本地运行 | 在新建的 iPad QA 设备完成运行与原生标签导航测试。17 个通过，1 个本机 SSH 专用测试按配置跳过，0 个失败。 |
-| GitHub iPad Air（M4）自动化 | iOS 26.5。修复标签导航后 17 项通过、1 项本机 SSH 专用测试按配置跳过，0 项失败。 |
+| iPhone 17 Pro 本地运行 | 最新本地 Debug 运行了 58 个测试，0 个失败，0 个跳过。含 1 项访客导航 UI 测试，以及 2 项受控 OpenSSH 集成测试（SFTP 与 PTY 终端渲染）。 |
+| iPad（A16）本地运行 | 在新建的 iPad QA 设备完成运行与原生标签导航测试。58 项中 56 个通过，2 个本机 SSH 专用测试按配置跳过，0 个失败。 |
+| GitHub 托管模拟器（iPhone 与 iPad Air M4） | 最新提交 `9ae7ff9` 的 CI 两个任务均成功。托管环境没有 OpenSSH 夹具，2 项 SSH 测试按配置跳过。 |
 | OpenSSH 受控集成 | 实际连接 loopback OpenSSH。验证第一次拒绝未知公钥、匹配指纹后认证成功、远端命令、SFTP 写读和拒绝变更指纹。 |
 | 网络与持久化 | HTML Base64、RSS、分页、403 验证页处理、查询编码、Cookie 作用域、账户隔离、Keychain、DiskStore。 |
 | 加密备份 | AES-256-GCM 往返、不同盐/随机数、错误口令及篡改拒绝。真实 iCloud Drive 手工往返待验收。 |
