@@ -25,4 +25,3 @@ Android 原工程通过 `ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :app
 ## 可选的真实站点探针
 
 `LiveProbeUITests` 和 `WebKitProbeTests` 会访问真实的 NodeSeek 站点，默认跳过。设置 `ANODE_LIVE_PROBE=1`（传给测试进程时用 `TEST_RUNNER_ANODE_LIVE_PROBE=1`）后运行，用来查看登录页是否加载、游客打开帖子的表现，并在测试结果里保存截图。
-
