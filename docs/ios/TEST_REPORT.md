@@ -13,7 +13,7 @@
 | 加密备份 | AES-256-GCM 往返、不同盐/随机数、错误口令及篡改拒绝；真实 iCloud Drive 手工往返待验收。 |
 | 资产与高级服务 | 估值闰年/分角舍入、探针三种协议样本、SSH 跳板路径与环检测、邮件纯文本与验证码、补货关键词与验证页检测、drand 的 JavaScript 参考向量。 |
 
-CI 对 iPhone 与 iPad 各自执行构建和测试。既有 iPad 设备启动曾触发 CoreSimulator launchd 超时，随后新建 iPad（A16）模拟器完成验证。首轮全局编译旗标与 SwiftSoup 旗标冲突，已修复。后续 iPad 的系统浮动标签栏在 XCTest 中暴露为不同元素类型，已改用跨尺寸的可访问性标签定位。
+CI 对 iPhone 与 iPad 各自执行构建和测试。既有 iPad 设备启动曾触发 CoreSimulator launchd 超时，随后新建 iPad（A16）模拟器完成验证。首轮全局编译旗标与 SwiftSoup 旗标冲突，已修复。后续 iPad 的系统浮动标签栏在 XCTest 中暴露为不同元素类型，已改用跨尺寸的可访问性标签定位。添加 iPad 四方向配置后重新构建、打包并通过 iPad 界面回归。
 
 NodeSeek 主站及 RSS 从本机直接访问返回 HTTP 403。本地协议测试不替代真实账号验收。测试过程使用一次性本机 SSH 密钥，未提交到仓库。实际探针、Seek 邮箱、Telegram Bot、NodeImage 及 Apple 真机签名仍需各服务测试环境。
 
