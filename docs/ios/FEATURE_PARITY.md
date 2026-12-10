@@ -8,7 +8,7 @@
 | 手动登录、安全验证、账号安全、登出、切换（ui/components/WebViewSessionSheet、data/network、data/repository/MultiAccountManagerImpl） | WebKit、独立 URLSession、Keychain | P0 | A/B 无 Cookie 串槽，手工通过验证与登出 | 已实现 WebKit 手动登录、会话隔离、切换及本机退出。真实账号、站点验证与安全设置待验收 |
 | 频道排序/显隐、置顶、热门/推荐、RSS、离开速览（ui/explore、data/parser、data/local、domain/digest） | 移植规则，Community/Feed、频道偏好 | P0 | HTML/RSS 与置顶去重、按账号持久化与重启恢复 | 已实现频道、排序、置顶、RSS 及首页缓存。离开速览待实现 |
 | 阅读、倒序、只看楼主、楼层定位、签名/屏蔽（ui/topic、data/parser） | Community/Reader、分页与格式转换 | P0 | 多页、屏蔽、受限内容与续读样本 | 已实现帖子、楼层、分页、作者过滤、倒序和手动标记足迹。富签名、HTML 降级、离线全文快照待实现 |
-| Markdown/GFM/ANSI/tabs/贴纸、大图与长图二维码（ui/components、ui/share） | Swift 原生渲染、媒体组件、ImageRenderer、CoreImage 及系统分享 | P0/P3 | 代码、表格、图片与节点报告分享 | 已实现基础 Markdown、代码块、HTTPS 图片缩放和链接分享。GFM/ANSI/tabs/贴纸与长图待实现 |
+| Markdown/GFM/ANSI/tabs/贴纸、大图与长图二维码（ui/components、ui/share） | Swift 原生渲染、媒体组件、ImageRenderer、CoreImage 及系统分享 | P0/P3 | 代码、表格、图片与节点报告分享 | 已实现块级 Markdown 解析（标题、段落、围栏代码、嵌套引用、嵌套有序/无序/任务列表、对齐表格含转义竖线、分隔线、图片）、行内格式与裸链接、含 ANSI 转义的代码块上色、HTTPS 图片缩放和链接分享。脚注、HTML 片段、删除线之外的扩展语法、tabs 组件、动画贴纸与长图/二维码分享待实现 |
 | 全站帖子/用户搜索、目录、静态页（ui/boards、data/repository） | Community/Search，URL 参数编码与降级 | P0 | +/中文、分页、站外回退 | 已实现帖子与用户搜索。分类过滤、目录、静态页与搜索回退待实现 |
 | 用户主页、动态、关注、屏蔽、资料设置（ui/hub/UserProfileScreen、data/repository/UserRepositoryImpl） | Community/Profile 与 SocialRepository | P0 | 用户分页、写接口及非本人权限 | 已实现资料页、关注与私信入口。用户动态、屏蔽和编辑资料待实现 |
 | 回复、发帖/编辑、分级、草稿、评论置顶（ui/composer、ui/topic、data/local/DraftDao） | Community/Composer、账户草稿与 CSRF | P0 | 真账号发布、编辑、拒绝与重启恢复 | 已实现发布、编辑、分级及发帖正文草稿，真实账号待验收。评论置顶、多草稿待实现 |

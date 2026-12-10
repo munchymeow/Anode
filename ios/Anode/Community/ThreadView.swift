@@ -247,72 +247,18 @@ struct MarkdownBody: View {
         var id: URL { url }
     }
 
-    private struct Block: Identifiable {
-        let id: Int
-        let code: Bool
-        let text: String
-    }
-
-    private var blocks: [Block] {
-        let lines = markdown.components(separatedBy: .newlines)
-        var code = false
-        var result: [Block] = []
-        var current: [String] = []
-        for line in lines {
-            if line.hasPrefix("```") {
-                if !current.isEmpty {
-                    result.append(Block(id: result.count, code: code, text: current.joined(separator: "\n")))
-                    current = []
-                }
-                code.toggle()
-            } else { current.append(line) }
-        }
-        if !current.isEmpty {
-            result.append(Block(id: result.count, code: code, text: current.joined(separator: "\n")))
-        }
-        return result
-    }
+    private var blocks: [MarkdownBlock] { MarkdownParser.parse(markdown) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(blocks) { block in
-                if block.code {
-                    ScrollView(.horizontal) {
-                        Text(block.text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding(10)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                } else {
-                    ForEach(Array(block.text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
-                        if let url = imageURL(line) {
-                            Button("查看图片", systemImage: "photo") { viewing = Photo(url: url) }
-                                .buttonStyle(.bordered)
-                        } else if !line.isEmpty {
-                            Text((try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnly)))
-                                 ?? AttributedString(line))
-                                .textSelection(.enabled)
-                        }
-                    }
+        MarkdownBlocksView(blocks: blocks) { viewing = Photo(url: $0) }
+            .sheet(item: $viewing) { ForumImageView(url: $0.url) }
+            .sheet(item: $vote) { PollView(poll: $0) }
+            .environment(\.openURL, OpenURLAction { url in
+                if let poll = PollPlayback(url) {
+                    vote = poll
+                    return .handled
                 }
-            }
-        }
-        .sheet(item: $viewing) { ForumImageView(url: $0.url) }
-        .sheet(item: $vote) { PollView(poll: $0) }
-        .environment(\.openURL, OpenURLAction { url in
-            if let poll = PollPlayback(url) {
-                vote = poll
-                return .handled
-            }
-            return ["https", "http"].contains(url.scheme?.lowercased() ?? "") ? .systemAction : .discarded
-        })
+                return ["https", "http"].contains(url.scheme?.lowercased() ?? "") ? .systemAction : .discarded
+            })
     }
-
-    private func imageURL(_ line: String) -> URL? {
-        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.hasPrefix("!["), trimmed.hasSuffix(")"), let start = trimmed.range(of: "](") else { return nil }
-        let rawURL = String(trimmed[start.upperBound..<trimmed.index(before: trimmed.endIndex)])
-        guard let url = URL(string: rawURL, relativeTo: ForumURL.home)?.absoluteURL, url.scheme == "https" else { return nil }
-        return url
-    }
-
 }
