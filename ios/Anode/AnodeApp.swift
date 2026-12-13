@@ -15,7 +15,13 @@ struct AnodeApp: App {
         let testDirectory = isolated
             ? URL.temporaryDirectory.appending(path: "anode-ui-\(UUID().uuidString)")
             : URL.applicationSupportDirectory.appending(path: "Anode")
-        _workspace = State(initialValue: Workspace(directory: testDirectory))
+        let workspace = Workspace(directory: testDirectory)
+#if DEBUG
+        if isolated, ProcessInfo.processInfo.arguments.contains("--ui-fixture-feed") {
+            workspace.updateLibrary { $0.feed = UITestFeedFixture.topics }
+        }
+#endif
+        _workspace = State(initialValue: workspace)
     }
 
     var body: some Scene {
@@ -28,6 +34,31 @@ struct AnodeApp: App {
         }
     }
 }
+
+#if DEBUG
+/// Deterministic feed rows for layout and scroll-position UI tests. These tests
+/// exercise navigation state, not the public RSS service.
+private enum UITestFeedFixture {
+    static let topics: [Topic] = {
+        var values: [Topic] = []
+        for index in 1...24 {
+            let number = Int64(index)
+            values.append(Topic(
+                id: 9_000_000 + number,
+                title: "首页阅读位置测试 \(index) · 中文 English 😊",
+                author: "测试用户 \(index)",
+                board: "日常",
+                excerpt: "这是用于验证详情返回、Tab 切换和前后台恢复时阅读位置保持的固定内容。",
+                date: "刚刚",
+                replies: number * 3,
+                views: number * 127,
+                activity: .now.addingTimeInterval(-Double(index * 60))
+            ))
+        }
+        return values
+    }()
+}
+#endif
 
 struct AppTabs: View {
     @Environment(Workspace.self) private var workspace

@@ -184,6 +184,7 @@ struct SearchView: View {
         submitted = term
         submission = UUID()
         guard !term.isEmpty else { return }
+        searching = false
         let previous = recentSearches.filter { $0.localizedCaseInsensitiveCompare(term) != .orderedSame }
         recentSearchStorage = ([term] + previous).prefix(8).joined(separator: "\n")
     }

@@ -148,11 +148,11 @@ final class AnodeUITests: XCTestCase {
     func testHomeRetainsVisibleRowsAcrossDetailTabsAndForeground() {
         let app = XCUIApplication()
         if ProcessInfo.processInfo.environment["ANODE_SIGNED_CONTENT"] != "1" {
-            app.launchArguments = ["--isolated-ui-state"]
+            app.launchArguments = ["--isolated-ui-state", "--ui-fixture-feed"]
         }
         app.launch()
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "topic."))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 40), "The real public feed must load")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 40), "The deterministic fixture feed must load")
         app.swipeUp()
         app.swipeUp()
         let visible = rows.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.minY > 170 && $0.frame.maxY < app.frame.maxY - 130 }
@@ -204,7 +204,7 @@ final class AnodeUITests: XCTestCase {
                           "Set ANODE_PERFORMANCE_PROBE=1 for the Instruments-backed scroll metric.")
         let app = XCUIApplication()
         if ProcessInfo.processInfo.environment["ANODE_SIGNED_CONTENT"] != "1" {
-            app.launchArguments = ["--isolated-ui-state"]
+            app.launchArguments = ["--isolated-ui-state", "--ui-fixture-feed"]
         }
         app.launch()
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "topic."))
@@ -251,7 +251,9 @@ final class AnodeUITests: XCTestCase {
         search.tap()
         search.typeText("Anode\n")
         XCTAssertEqual(search.value as? String, "Anode")
-        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        let keyboardGone = NSPredicate(format: "exists == false")
+        expectation(for: keyboardGone, evaluatedWith: app.keyboards.firstMatch)
+        waitForExpectations(timeout: 5)
         app.buttons["search.clear"].tap()
         XCTAssertTrue(app.staticTexts["最近搜索"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "topic.")).firstMatch.exists)

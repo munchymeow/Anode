@@ -350,6 +350,9 @@ struct FeedView: View {
     }
 
     private func revalidate() async {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-fixture-feed") { return }
+#endif
         guard isActive, scenePhase == .active, snapshot.needsRefresh(), !busy else { return }
         await load(reset: true)
     }
