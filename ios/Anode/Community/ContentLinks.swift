@@ -168,10 +168,11 @@ extension View {
 
 private struct LinkedChannel: View {
     @State private var board: Board
+    @State private var scrollPosition = FeedScrollPosition()
     init(slug: String) {
         _board = State(initialValue: Board.defaults.first { $0.id == slug } ?? Board(id: slug, name: slug))
     }
-    var body: some View { FeedView(board: $board, linked: true) }
+    var body: some View { FeedView(board: $board, scrollPosition: scrollPosition, linked: true) }
 }
 
 struct LinkActions: View {

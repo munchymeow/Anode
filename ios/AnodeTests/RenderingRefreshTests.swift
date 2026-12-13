@@ -157,10 +157,12 @@ private final class PerformanceFeedState {
 
 private struct PerformanceFeedHost: View {
     @Bindable var state: PerformanceFeedState
+    @State private var scrollPosition = FeedScrollPosition()
     var body: some View {
         TabView(selection: $state.tab) {
             NavigationStack {
-                FeedView(board: $state.board, isActive: state.tab == 0, refreshRevision: state.revision)
+                FeedView(board: $state.board, isActive: state.tab == 0, refreshRevision: state.revision,
+                         scrollPosition: scrollPosition)
             }.tabItem { Label("首页", systemImage: "rectangle.stack") }.tag(0)
             Text("其他页面").tabItem { Label("我的", systemImage: "person") }.tag(1)
         }

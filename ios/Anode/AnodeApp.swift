@@ -38,6 +38,7 @@ struct AppTabs: View {
     @State private var feedRevision = 0
     @State private var compose = false
     @State private var login = false
+    @State private var homeScrollPosition = FeedScrollPosition()
 
     private var selection: Binding<Int> {
         Binding(get: { tab }, set: { value in
@@ -50,7 +51,8 @@ struct AppTabs: View {
 
     var body: some View {
         TabView(selection: selection) {
-            CommunityHome(board: $board, isActive: tab == 0, refreshRevision: feedRevision)
+            CommunityHome(board: $board, isActive: tab == 0, refreshRevision: feedRevision,
+                          scrollPosition: homeScrollPosition)
                 .tabItem { Label("首页", systemImage: "rectangle.stack") }.tag(0)
             NavigationStack { SearchView() }
                 .tabItem { Label("搜索", systemImage: "magnifyingglass") }.tag(2)
@@ -63,6 +65,7 @@ struct AppTabs: View {
                 .tabItem { Label("我的", systemImage: "person.crop.circle") }.tag(1)
         }
         .id(workspace.generation)
+        .onChange(of: workspace.generation) { _, _ in homeScrollPosition.reset() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             MarkdownCache.shared.releaseCachedContent()
             let images = workspace.images

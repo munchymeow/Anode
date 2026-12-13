@@ -23,7 +23,7 @@ concurrency:
 jobs:
   simulator:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -48,18 +48,35 @@ jobs:
       - name: Package iPhone simulator build
         if: success() && matrix.family == 'iPhone'
         run: ditto -c -k --norsrc --keepParent ios/DerivedData/Build/Products/Debug-iphonesimulator/Anode.app "$RUNNER_TEMP/Anode-Simulator-Debug.zip"
-      - name: Run unit and UI tests
-        timeout-minutes: 12
+      - name: Run unit tests
+        timeout-minutes: 10
         run: |
           xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
             -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData \
-            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Anode.xcresult" test
-      - name: Upload test results
+            -parallel-testing-enabled NO \
+            -only-testing:AnodeTests \
+            -resultBundlePath "$RUNNER_TEMP/Anode-Unit.xcresult" test
+      - name: Run UI tests
+        timeout-minutes: 25
+        run: |
+          xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
+            -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData \
+            -parallel-testing-enabled NO \
+            -only-testing:AnodeUITests \
+            -resultBundlePath "$RUNNER_TEMP/Anode-UI.xcresult" test
+      - name: Upload unit test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: anode-${{ matrix.family }}-xcresult
-          path: ${{ runner.temp }}/Anode.xcresult
+          name: anode-${{ matrix.family }}-unit-xcresult
+          path: ${{ runner.temp }}/Anode-Unit.xcresult
+          if-no-files-found: ignore
+      - name: Upload UI test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anode-${{ matrix.family }}-ui-xcresult
+          path: ${{ runner.temp }}/Anode-UI.xcresult
           if-no-files-found: ignore
       - name: Upload iPhone simulator build
         if: success() && matrix.family == 'iPhone'

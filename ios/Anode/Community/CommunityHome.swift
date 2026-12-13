@@ -5,13 +5,15 @@ struct CommunityHome: View {
     @Binding var board: Board
     var isActive = true
     var refreshRevision = 0
+    let scrollPosition: FeedScrollPosition
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selected: Topic?
 
     var body: some View {
         if sizeClass == .regular {
             NavigationSplitView {
-                FeedView(board: $board, isActive: isActive, refreshRevision: refreshRevision, onSelect: { selected = $0 })
+                FeedView(board: $board, isActive: isActive, refreshRevision: refreshRevision,
+                         scrollPosition: scrollPosition, onSelect: { selected = $0 })
             } detail: {
                 NavigationStack {
                     if let selected { ThreadView(topic: selected).id(selected.id) }
@@ -19,7 +21,10 @@ struct CommunityHome: View {
                 }
             }
         } else {
-            NavigationStack { FeedView(board: $board, isActive: isActive, refreshRevision: refreshRevision) }
+            NavigationStack {
+                FeedView(board: $board, isActive: isActive, refreshRevision: refreshRevision,
+                         scrollPosition: scrollPosition)
+            }
         }
     }
 }
@@ -141,6 +146,7 @@ struct FeedView: View {
     @Binding var board: Board
     var isActive = true
     var refreshRevision = 0
+    let scrollPosition: FeedScrollPosition
     var onSelect: ((Topic) -> Void)?
     var linked = false
     @State private var store = FeedStore()
@@ -161,7 +167,6 @@ struct FeedView: View {
     @State private var visible = false
     @State private var activationTask: Task<Void, Never>?
     @State private var networkTask: Task<FeedPage, any Error>?
-    @State private var scrollPosition = FeedScrollPosition()
     @AppStorage("anode.hide-pinned") private var hidePinned = true
 
     private var request: FeedRequest { FeedRequest(board: board, sort: sort) }
@@ -408,11 +413,12 @@ private struct FeedMoreButton: View {
 /// UIKit can adjust a retained List offset when a detail hides the floating tab bar.
 /// Freeze before navigation, then restore after its transition, without rebuilding the feed.
 @MainActor
-private final class FeedScrollPosition {
+final class FeedScrollPosition {
     private weak var scroll: UIScrollView?
     private var observation: NSKeyValueObservation?
     private var offset: CGPoint?
     private var active = true
+    private var needsRestore = false
     private var resumeID = UUID()
 
     // Only the response needs this value. Avoid propagating geometry preferences
@@ -432,37 +438,64 @@ private final class FeedScrollPosition {
                 self.offset = scroll.contentOffset
             }
         }
+        if needsRestore {
+            DispatchQueue.main.async { [weak self] in self?.resume() }
+        }
     }
 
-    func reset() { offset = nil; active = true; resumeID = UUID() }
+    func reset() {
+        offset = nil
+        active = true
+        needsRestore = false
+        resumeID = UUID()
+    }
 
     func suspend() {
-        if offset == nil, let scroll { offset = scroll.contentOffset }
+        if active, let scroll { offset = scroll.contentOffset }
+        needsRestore = offset != nil
         active = false
         resumeID = UUID()
     }
 
     func resume() {
-        guard !active else { return }
         let stamp = UUID()
         resumeID = stamp
-        guard let scroll else { active = true; return }
+        guard offset != nil else { active = true; needsRestore = false; return }
+        needsRestore = true
+        guard let scroll else { active = false; return }
         active = false
-        let restore: @MainActor @Sendable () -> Void = { [weak self, weak scroll] in
+
+        let restore: @MainActor @Sendable (Bool) -> Void = { [weak self, weak scroll] final in
             guard let self, let scroll, self.resumeID == stamp, self.scroll === scroll else { return }
-            if !scroll.isTracking, !scroll.isDragging, !scroll.isDecelerating, let offset = self.offset, scroll.contentOffset != offset {
+            if !scroll.isTracking, !scroll.isDragging, !scroll.isDecelerating,
+               let offset = self.offset, scroll.contentOffset != offset {
                 UIView.performWithoutAnimation { scroll.setContentOffset(offset, animated: false) }
             }
-            self.active = true
+            if final {
+                self.needsRestore = false
+                self.active = true
+            }
         }
+
+        var scheduledByTransition = false
         var responder: UIResponder? = scroll
         while let item = responder {
             if let controller = item as? UIViewController, let transition = controller.transitionCoordinator {
-                if transition.animate(alongsideTransition: nil, completion: { _ in restore() }) { return }
+                if transition.animate(alongsideTransition: nil, completion: { _ in restore(false) }) {
+                    scheduledByTransition = true
+                    break
+                }
             }
             responder = item.next
         }
-        DispatchQueue.main.async(execute: restore)
+        if !scheduledByTransition {
+            DispatchQueue.main.async { restore(false) }
+        }
+        // TabView and NavigationSplitView can finish their layout after the
+        // transition callback or the first main-queue turn. Reassert the
+        // saved offset until the destination has settled.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { restore(false) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { restore(true) }
     }
 }
 
