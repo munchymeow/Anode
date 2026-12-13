@@ -109,3 +109,18 @@ Motion.feedback/content/list 分别为 0.16/0.22/0.24 秒。频道滚动、楼�
 本次截图位于 `screenshots/device-2026-12-11/`。README 与 iOS 概览现使用该目录的 `home-retained-scroll.jpg`、`tabs-live-single-thread.jpg` 与 `tabs-live-gallery.jpg`；其余浅深色图片、辅助字号与搜索截图见测试记录。图片均为质量 65 JPEG、最长边 ≤1024、单张 <700 KiB。
 
 本次真机构建 0 错误、0 警告、0 分析警告；未重跑静态分析。系统 Reduce Motion 开关下完整交互、应用锁、匹配签名后的 Widget App Group、全部图床、真实断网与 Instruments 性能仍待验收。
+
+## iPad 分栏 / Tab 保位回归（2026-12-13）
+
+GitHub Actions 在 Xcode 26.6 的 iPad 任务中复现了首页阅读位置回归：`testHomeRetainsVisibleRowsAcrossDetailTabsAndForeground` 记录目标行原始 `minY = 260 pt`，详情返回通过，但搜索 Tab 往返和前后台恢复后均变为 `488 pt`，位移 228 pt，远超 8 pt 容差。该结果说明系统转场本身没有丢失列表内容，问题发生在 Tab / 分栏重新布局后的滚动偏移恢复。
+
+修复不再只依赖 `FeedView` 内部的一次性状态：
+
+- `FeedScrollPosition` 由 `AppTabs` 持有，跨普通 Tab 切换保持同一控制器；`CommunityHome` 将它传给窄屏 `NavigationStack` 与 iPad `NavigationSplitView` 侧栏。
+- 首次 suspend 时读取当前 `UIScrollView.contentOffset`，避免沿用更早的拖动值。滚动容器重新挂载时通过 `needsRestore` 再次恢复。
+- 转场完成后在三个时点复核偏移：首个主队列回合、150 ms、400 ms。仅在用户没有拖动、减速或追踪时设置 offset，避免与新的手势竞争。
+- 账号 generation 变化时重置位置，避免登录账号切换后把旧 feed 的 offset 应用到新内容。
+
+本地 Xcode 27.2 / iOS 26.2 下，iPhone 17 Pro 与 iPad Air 11-inch (M3) 的完整 UI 测试均为 26 项、8 通过、18 条件跳过、0 失败；iPad 保位专项 35.311 秒通过，iPhone 同项 37.383 秒通过。GitHub Actions 运行 49084191233 在 Xcode 26.6 / iOS 26.5 下也确认 iPad 保位专项通过，整条任务失败来自另一项搜索键盘断言与 iPhone 公开 RSS 加载。
+
+为避免网络波动再次阻断保位验证，首页专项新增 Debug-only `--ui-fixture-feed`：隔离 Workspace 注入 24 条固定帖子，并跳过自动 revalidate。保位语义不变，但测试不再依赖真实 RSS。详细测量、两次托管结果和测试稳定性修复见 [测试记录](TEST_REPORT.md#2026-12-13--ci-超时与-ipad-首页保位回归)。

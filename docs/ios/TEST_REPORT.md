@@ -2,12 +2,18 @@
 
 [← iOS 概览](README.md) · [构建与复现](BUILD.md) · [平台限制](IOS_LIMITATIONS.md)
 
-## 当前验证摘要 · 2026-12-11
+## 当前验证摘要 · 2026-12-13
 
 | 最近批次 | 结果 |
 | --- | --- |
-| iPhone 17 Pro 模拟器 / iOS 26.2 全量 | **100 项：86 通过、14 条件跳过、0 失败** |
-| iPad A16 模拟器 / iOS 26.2 全量 | **100 项：86 通过、14 条件跳过、0 失败** |
+| CI 修复后本地 iPhone / iPad 单元测试 | 两端均为 **183 通过、12 条件跳过、0 失败** |
+| CI 修复后本地 iPhone / iPad UI 测试 | 两端均为 **26 项：8 通过、18 条件跳过、0 失败** |
+| iPad 首页详情 / Tab / 前后台保位 | **通过**；修复前实测位移 228 pt，修复后满足 8 pt 容差 |
+| GitHub Actions 保位修复 `8c53f88` | [运行 49084191233](https://github.com/munchymeow/Anode/actions/runs/49084191233)：两端单元测试及完整 UI 均执行完毕，iPad 保位通过；另有两项测试环境失败 |
+| CI 测试稳定性修复 `76231ce` | 双端定向 UI、单元测试、静态分析和构建通过；待推送后重新执行托管矩阵 |
+| GitHub Actions 失败基线 `b8294ee` | [运行 49079616937](https://github.com/munchymeow/Anode/actions/runs/49079616937)：构建通过，合并测试步骤 12 分钟超时；iPad 保位断言失败 |
+| 历史 iPhone 17 Pro 模拟器 / iOS 26.2 全量 | **100 项：86 通过、14 条件跳过、0 失败** |
+| 历史 iPad A16 模拟器 / iOS 26.2 全量 | **100 项：86 通过、14 条件跳过、0 失败** |
 | iPhone 模拟器，深色 / 辅助大字号 / Reduce Motion | **2 通过、0 失败、0 跳过** |
 | 模拟器真实报告源码的本地草稿预览 UI | **1 通过、0 失败**；标签切换、7 / 7 图片预览与返回 |
 | iPhone 17 Pro 真机 / iOS 27.3 图片与布局组件 | **7 通过**；该批 UI 中断另记于文末 |
@@ -460,3 +466,80 @@ release.xcresult 中 5 个测试每个重复 3 次，均通过。首页固定与
 - 两项专项 UI 分别通过：新帖与草稿恢复 0/1 失败，真实回帖与清理 0/1 失败；独立组合运行 2/2 通过，包含既有发帖导航用例。普通 Release 构建 0 错误、签名验证通过，已覆盖安装并启动。
 - 覆盖安装前保存的私有应用数据与安装后核对：账号选择和账号数量一致，游客及会员的 drafts、draft、favorites、mutedTerms、hiddenBoards 均一致。脱敏输入截图见[中文 Markdown 与 Emoji](screenshots/device-2026-12-13/composer-chinese-input.jpg)。
 - 限制：XCTest 连续硬件键盘输入时软件键盘不可见，无法点击系统拼音候选栏。marked text 生命周期已通过 UIKit 单元测试，真机 Unicode 中文写入和草稿持久化已通过，系统拼音候选及第三方输入法仍需人工逐项验收。
+
+## 2026-12-13 · CI 超时与 iPad 首页保位回归
+
+### 失败基线
+
+提交 `b8294ee` 的 [GitHub Actions 运行 49079616937](https://github.com/munchymeow/Anode/actions/runs/49079616937) 使用 Xcode 26.6，iPhone 与 iPad 的静态分析和构建均通过，但最终流水线失败。
+
+| 检查 | iPhone | iPad |
+| --- | ---: | ---: |
+| 单元测试通过 | 171 | 171 |
+| 单元测试跳过 | 12 | 12 |
+| 单元测试失败 | 0 | 0 |
+| UI 测试通过 | 7 | 5 |
+| UI 测试失败 | 0 | 1 |
+| UI 测试是否跑完 | 否，步骤超时 | 否，步骤超时 |
+
+失败由两个独立问题组成：
+
+1. 单元测试与 UI 测试原为同一个步骤，共用 12 分钟上限。两套 UI 测试都未在全量结束前完成，仅统计到已先执行的用例。
+2. iPad 的 `testHomeRetainsVisibleRowsAcrossDetailTabsAndForeground` 出现断言失败。
+
+### iPad 保位测量
+
+失败用例先滚动真实公开首页，记录目标行位置，再依次经过详情返回、搜索 Tab 往返和前后台往返。目标行 `minY` 的测量结果如下：
+
+| 阶段 | 目标行 `minY` | 相对原始位置 |
+| --- | ---: | ---: |
+| 原始位置 | 260 pt | 0 pt |
+| Tab 切回首页 | 488 pt | +228 pt |
+| 后台恢复 | 488 pt | +228 pt |
+| 允许误差 | — | 8 pt |
+
+详情返回阶段通过，偏移只出现在 Tab 切换之后。该现象并非 8 pt 容差过严；228 pt 的位移足以让用户回到明显不同的阅读位置。
+
+定位到三个相互叠加的风险点：
+
+- `FeedScrollPosition` 原由 `FeedView` 自身持有。iPad 使用 `NavigationSplitView`，外层又使用 `TabView`；分栏和浮动 Tab 布局变化时，阅读位置恢复不能依赖该子视图实例始终不重建。
+- 暂停时只有 `offset == nil` 才重新读取当前 `UIScrollView.contentOffset`。若已记录过拖动偏移，但布局在暂停前又发生过变化，恢复值可能不是用户离开页面前的最终位置。
+- 恢复逻辑只在 `active == false` 时执行一次主队列恢复。iOS 26.6 的 Tab / Split View 转场可能在第一次恢复之后再次调整 offset，此时没有二次校准。
+
+### 修复方式
+
+- 将 `FeedScrollPosition` 提升到 `AppTabs`，以应用级 Tab 生命周期持有，并通过 `CommunityHome` 传给普通首页、窄屏导航和 iPad 分栏侧栏。账号 generation 变化时显式 `reset()`，避免跨账号恢复旧位置。
+- 首次 `suspend()` 时以滚动容器当前 offset 覆盖保存值；保存后使用 `needsRestore` 标记待恢复状态。滚动视图重新挂载时，如果仍有待恢复位置，会自动再次执行恢复。
+- `resume()` 不再因为 `active` 已为真就直接返回。只要存在保存位置，就会在转场完成、第一批主队列布局、150 ms 后和 400 ms 后依次检查并重新设置偏移。用户已经重新拖动时不会继续干预。
+- `LinkedChannel` 与性能测试宿主也显式持有独立的 `FeedScrollPosition`，保证所有 `FeedView` 调用点语义一致。
+- CI workflow 将测试拆为两个步骤：单元测试 10 分钟、UI 测试 25 分钟，任务总上限增至 50 分钟，并分别上传 unit / UI 的 `.xcresult`。
+
+### 本地完整回归
+
+本地环境为 Xcode 27.2、iOS 26.2 模拟器，设备为 iPhone 17 Pro 与 iPad Air 11-inch (M3)。静态分析和 Debug 构建使用 iPad Air destination 执行，随后两端完整测试均重新完成 XCTest 编译。该环境不是 GitHub 的 Xcode 26.6，最终仍以托管矩阵结果为准。
+
+| 检查 | iPhone 17 Pro | iPad Air 11-inch |
+| --- | ---: | ---: |
+| Debug 构建 / XCTest 编译 | 通过 | 通过 |
+| 单元测试 | 183 通过、12 跳过、0 失败 | 183 通过、12 跳过、0 失败 |
+| iPad 保位专项 | 37.383 秒通过 | 35.311 秒通过 |
+| 完整 UI 测试 | 26 项：8 通过、18 条件跳过、0 失败 | 26 项：8 通过、18 条件跳过、0 失败 |
+| 完整 UI 耗时 | 191.880 秒 | 241.649 秒 |
+
+18 项 UI 跳过均来自需要真实登录、真机、真实服务、性能开关或截图环境的条件测试，不是新增失败或静默关闭。可执行的导航、搜索、登录窗口、消息、首页保位与频道管理用例全部通过。
+
+### 托管验收与测试稳定性修复
+
+修复提交 `8c53f88` 对应的 [GitHub Actions 运行 49084191233](https://github.com/munchymeow/Anode/actions/runs/49084191233) 已完成。拆分后的单元测试步骤在两端均通过，UI 测试也首次完整跑完，不再发生 12 分钟超时；iPad 首页保位专项在 Xcode 26.6 / iOS 26.5 托管环境中通过。总结果为失败，原因是另外两项与保位逻辑无关的 UI 测试：
+
+| 设备 | UI 结果 | 失败用例 | 原因 |
+| --- | --- | --- | --- |
+| iPhone 17 Pro | 7 通过、18 跳过、1 失败 | `testHomeRetainsVisibleRowsAcrossDetailTabsAndForeground` | 40 秒内未取得真实公开 RSS 行，夹具常量未失败，后续断言因无行返回 |
+| iPad Air 13-inch (M4) | 7 通过、18 跳过、1 失败 | `testSearchSubmissionCanBeClearedWithoutStaleResults` | 提交搜索后 iPad 软件键盘仍存在，立即执行的 `XCTAssertFalse` 失败 |
+
+两项暴露出测试对运行环境而非产品结果的依赖：
+
+- 首页保位用例此前同时要求真实公开 RSS 成功，导致网络波动会阻断导航与 offset 验证。现在新增仅 Debug 可用的 `--ui-fixture-feed`，在隔离 Workspace 中注入 24 条固定帖子；`FeedView` 在夹具模式下跳过自动网络重验证。用例仍验证详情、Tab、前后台和 8 pt 保位，不再依赖外网。
+- 搜索提交原先没有主动结束 `@FocusState`，iPad 会保留键盘。`submitSearch()` 现在在有效提交后设置 `searching = false`；UI 测试从立即断言改为 5 秒内等待键盘消失，既保留行为要求，也容忍系统动画延迟。
+- 新增修复提交 `76231ce`。本地 iPhone 17 Pro 与 iPad Air 11-inch (M3) 的这两项 UI 定向测试均通过：iPhone 两项合计 56.121 秒，iPad 合计 49.499 秒；单元测试仍为 183 通过、12 跳过、0 失败，静态分析和 Debug 构建通过。
+- 该提交仍需推送并重新运行托管矩阵。只有新的 GitHub Actions 两端单元、完整 UI 和产物上传全部成功，才能记录为 CI 双端全绿；本轮不能把“保位专项已通过”扩大解释为整条流水线成功。

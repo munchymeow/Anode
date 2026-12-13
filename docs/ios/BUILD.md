@@ -60,7 +60,9 @@ xcrun simctl launch booted org.munchymeow.anode.ios
 
 ## 测试隔离与可选探针
 
-基础 UI 测试使用应用启动参数 `--isolated-ui-state`，同时隔离 Workspace 文件和 UserDefaults，避免覆盖正常使用的本地状态。部分首页 UI 测试默认会读取真实公开 RSS，完整测试并非完全离线。
+基础 UI 测试使用应用启动参数 `--isolated-ui-state`，同时隔离 Workspace 文件和 UserDefaults，避免覆盖正常使用的本地状态。首页保位与滚动性能测试还使用 Debug-only 的 `--ui-fixture-feed`：应用在隔离 Workspace 中注入 24 条固定帖子，并跳过首页自动网络重验证。这样测试仍覆盖列表布局、详情导航、Tab 切换、前后台恢复和滚动位置，但不再受公开 RSS 波动影响。真实站点探针仍通过 `ANODE_LIVE_PROBE=1` 单独启用。
+
+夹具启动参数仅存在于 `#if DEBUG`。Release 构建不会读取或创建这些测试数据。没有 `--ui-fixture-feed` 的 Debug 启动仍按正常缓存与公开 RSS 流程工作。
 
 需要显式输入或环境的测试按条件跳过。传给测试进程时，`xcodebuild` 使用 `TEST_RUNNER_` 前缀：
 
@@ -92,14 +94,81 @@ TEST_RUNNER_ANODE_LIVE_PROBE=1 xcodebuild \
 
 ## CI 与结果
 
-[`iOS` workflow](../../.github/workflows/ios.yml) 在 iPhone / iPad 模拟器矩阵中执行分析、构建和 XCTest，上传 `.xcresult` 与 iPhone 模拟器 Debug ZIP。ZIP 用于模拟器，不是真机安装包。
+[`iOS` workflow](../../.github/workflows/ios.yml) 在 iPhone / iPad 模拟器矩阵中执行静态分析、构建和 XCTest，并上传测试结果与 iPhone 模拟器 Debug ZIP。ZIP 只用于模拟器，不是真机安装包。
 
 当前触发范围为 `main` / `feature/ios-port` 上的 `ios/**` 或 workflow 变更、相应 PR，以及手动 `workflow_dispatch`。只修改 README / `docs/` 不会自动触发此 workflow。CI 的某次成功不能代替当前工作区验证。
 
-可为测试命令增加 `-resultBundlePath <新的结果路径>.xcresult` 保存独立结果，再读取摘要：
+### 测试阶段与超时
+
+矩阵中的 iPhone 与 iPad 任务使用相同阶段。两个任务互不取消，任一设备失败时另一设备仍会执行完毕。
+
+| 阶段 | 测试范围 | 单步超时 | 产物 |
+| --- | --- | ---: | --- |
+| Analyze and build | `xcodebuild analyze build` | 受任务总超时约束 | 构建日志 |
+| Run unit tests | 仅 `AnodeTests` | 10 分钟 | `anode-<family>-unit-xcresult` |
+| Run UI tests | 仅 `AnodeUITests` | 25 分钟 | `anode-<family>-ui-xcresult` |
+| Package iPhone simulator build | 仅 iPhone | — | `anode-ios-simulator-debug` |
+
+`simulator` 任务总超时为 50 分钟。单元测试和 UI 测试必须分开执行，原因如下：
+
+- 2026-12-13 的提交 `b8294ee` 曾把两套测试合并到一个 12 分钟步骤，iPhone 与 iPad 都在 UI 测试未完成时被外部终止。单元测试本身已通过，但任务仍因步骤超时失败。
+- 拆分后，即使 UI 测试失败，也能保留已经完成的单元测试结果和对应 `.xcresult`。
+- `-only-testing:AnodeTests` 与 `-only-testing:AnodeUITests` 仍执行 scheme 中的全部有效测试，不降低覆盖率；条件跳过项仍由测试内的环境开关控制。
+
+本地复现可依次运行：
+
+```sh
+SIM_ID='<模拟器 UDID>'
+
+xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
+  -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData \
+  -parallel-testing-enabled NO -only-testing:AnodeTests \
+  -resultBundlePath /tmp/Anode-Unit.xcresult test
+
+xcodebuild -project ios/Anode.xcodeproj -scheme Anode \
+  -destination "id=$SIM_ID" -derivedDataPath ios/DerivedData \
+  -parallel-testing-enabled NO -only-testing:AnodeUITests \
+  -resultBundlePath /tmp/Anode-UI.xcresult test
+```
+
+可为任意测试命令增加 `-resultBundlePath <新的结果路径>.xcresult` 保存独立结果，再读取摘要：
 
 ```sh
 xcrun xcresulttool get test-results summary --path '/path/to/Anode.xcresult'
 ```
+
+需要查看失败用例、设备信息和附件时，可继续导出测试列表：
+
+```sh
+xcrun xcresulttool get test-results tests --path '/path/to/Anode.xcresult'
+```
+
+被超时强制终止或上传时尚未完成的 `.xcresult` 可能缺少根目录 `Info.plist`，此时 `xcresulttool` 无法打开结果包。该类结果只能用于保留日志和附件，不能作为成功或失败断言完成统计。
+
+### 从命令行查看流水线
+
+推送 `feature/ios-port` 后，可以查询该分支最近的运行：
+
+```sh
+gh run list --repo munchymeow/Anode --branch feature/ios-port --limit 5
+```
+
+等待指定运行完成，并让命令在失败时返回非零状态：
+
+```sh
+RUN_ID='<GitHub Actions run id>'
+gh run watch "$RUN_ID" --repo munchymeow/Anode --exit-status
+gh run view "$RUN_ID" --repo munchymeow/Anode --web
+```
+
+下载该次运行的测试产物：
+
+```sh
+mkdir -p /tmp/anode-ci-artifacts
+gh run download "$RUN_ID" --repo munchymeow/Anode \
+  --dir /tmp/anode-ci-artifacts
+```
+
+如果 GitHub 托管环境与本地 Xcode 的小版本不同，应同时记录两端版本。布局、转场和滚动容器的 UIKit 行为可能在 Xcode / iOS 小版本之间变化；本地通过只能证明当前本机环境，最终仍需以矩阵流水线为准。
 
 历史批次、条件跳过项与截图见 [测试记录](TEST_REPORT.md)。Android 构建与回归命令见 [Android 开发说明](../android/README.md#本地构建与开发)。
