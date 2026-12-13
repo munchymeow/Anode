@@ -7,14 +7,14 @@ struct AccountIndex: Codable {
     var current: UUID?
 }
 
-struct ReadingRecord: Codable, Identifiable {
+struct ReadingRecord: Codable, Identifiable, Sendable {
     var id: Int64 { topic.id }
     let topic: Topic
     let page: Int
     let floor: Int64?
 }
 
-struct LocalLibrary: Codable {
+struct LocalLibrary: Codable, Sendable {
     var favorites: [Topic] = []
     var history: [ReadingRecord] = []
     var feed: [Topic]?
@@ -26,7 +26,7 @@ struct LocalLibrary: Codable {
     var hiddenBoards: Set<String>?
 }
 
-struct DiskStore {
+struct DiskStore: Sendable {
     let directory: URL
 
     func read<Value: Decodable>(_ name: String, as type: Value.Type) throws -> Value? {
@@ -46,22 +46,68 @@ struct DiskStore {
     }
 }
 
+/// FIFO across background cache writes and explicit user saves. Account changes and
+/// destructive cleanup drain this queue before reading/replacing/removing a library.
+final class LibraryPersistence: Sendable {
+    private let disk: DiskStore
+    private let queue = DispatchQueue(label: "org.munchymeow.anode.library", qos: .utility)
+
+    init(disk: DiskStore) { self.disk = disk }
+
+    func read<Value: Decodable>(_ name: String, as type: Value.Type) throws -> Value? {
+        try queue.sync { try disk.read(name, as: type) }
+    }
+
+    func write<Value: Encodable>(_ value: Value, name: String) throws {
+        try queue.sync { try disk.write(value, name: name) }
+    }
+
+    func enqueue(_ library: LocalLibrary, name: String,
+                 completion: @escaping @Sendable (String?) -> Void) {
+        queue.async { [disk] in
+            do { try disk.write(library, name: name); completion(nil) }
+            catch { completion(error.localizedDescription) }
+        }
+    }
+
+    func flush() async {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume() }
+        }
+    }
+
+    func drain() { queue.sync {} }
+}
+
 @MainActor @Observable
 final class Workspace {
     private let disk: DiskStore
+    private let persistence: LibraryPersistence
     private let vault: CredentialVault
     private let imageVault = CredentialVault(service: "org.munchymeow.anode.ios.nodeimage")
     private(set) var index: AccountIndex
     private(set) var library = LocalLibrary()
+    // List rows subscribe only to the fields they display. Reading history and
+    // refreshing the feed must not invalidate every avatar/title on another page.
+    private(set) var favoriteIDs = Set<Int64>()
+    private(set) var boardNames: [String: String] = Dictionary(uniqueKeysWithValues: Board.defaults.map { ($0.id, $0.name) })
+    private(set) var availableBoards = Array(Board.defaults.dropFirst())
+    private(set) var hiddenBoards = Set<String>()
+    private(set) var mutedTerms: [String] = []
     private(set) var community = Community(transport: ForumTransport())
+    private(set) var images = ImageLoader(transport: ForumTransport())
     private(set) var generation = UUID()
+    let inbox = InboxState()
     var failure: String?
 
     var account: Account? { index.accounts.first { $0.id == index.current } }
 
     init(directory: URL = URL.applicationSupportDirectory.appending(path: "Anode"),
-         vault: CredentialVault = CredentialVault()) {
+         vault: CredentialVault = CredentialVault(), imageLoader: ImageLoader? = nil,
+         community: Community? = nil) {
+        publishesWidget = directory.standardizedFileURL.path == URL.applicationSupportDirectory.appending(path: "Anode").standardizedFileURL.path
         disk = DiskStore(directory: directory)
+        persistence = LibraryPersistence(disk: disk)
         self.vault = vault
         index = AccountIndex()
         do {
@@ -70,6 +116,8 @@ final class Workspace {
         } catch {
             failure = error.localizedDescription
         }
+        if let imageLoader { images = imageLoader }
+        if let community { self.community = community }
     }
 
     func select(_ id: UUID?) {
@@ -133,6 +181,7 @@ final class Workspace {
         cleanup { try vault.remove(current.id) }
         cleanup { try imageVault.remove(current.id) }
         let libraryFile = disk.directory.appending(path: filename(current.id))
+        persistence.drain()
         if FileManager.default.fileExists(atPath: libraryFile.path) {
             cleanup { try FileManager.default.removeItem(at: libraryFile) }
         }
@@ -142,8 +191,9 @@ final class Workspace {
     func importAndroidBackup(_ backup: AndroidBackupImport) throws -> AndroidBackupImport.Summary {
         var next = library
         backup.merge(into: &next, memberID: account?.identity.memberID)
-        try disk.write(next, name: filename(index.current))
+        try persistence.write(next, name: filename(index.current))
         library = next
+        updatePresentation()
         return backup.summary
     }
 
@@ -151,23 +201,98 @@ final class Workspace {
         do {
             var next = library
             edit(&next)
-            try disk.write(next, name: filename(index.current))
+            try persistence.write(next, name: filename(index.current))
             library = next
+            updatePresentation()
         } catch {
             failure = error.localizedDescription
         }
     }
 
-    func remember(_ page: ThreadPage, floor: Int64? = nil) {
-        updateLibrary {
-            $0.history.removeAll { $0.id == page.topic.id }
-            $0.history.insert(ReadingRecord(topic: page.topic, page: page.page, floor: floor), at: 0)
-            $0.history = Array($0.history.prefix(250))
+    // Isolated stores must not publish test feeds to a real home-screen widget.
+    private let publishesWidget: Bool
+    @ObservationIgnored private var publishedCount: WidgetSnapshot?
+
+    func publishFeedCount(_ count: Int, now: Date = .now) {
+        guard publishesWidget, WidgetSnapshot.canShare else { return }
+        if let publishedCount, publishedCount.count == count,
+           (0..<60).contains(now.timeIntervalSince(publishedCount.updated)) { return }
+        let value = WidgetSnapshot(count: count, updated: now)
+        publishedCount = value
+        WidgetSnapshot.save(value, kind: WidgetSnapshot.forumKind)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.forumKind)
+    }
+
+    /// Only publish a feed snapshot when the cache or known boards actually change.
+    func cacheFeed(_ topics: [Topic]?, boards: [Board]) {
+        var next = library
+        var changed = false
+        if let topics, next.feed != topics { next.feed = topics; changed = true }
+        if !boards.isEmpty {
+            let existing = next.boards ?? Array(Board.defaults.dropFirst())
+            var known = Set(existing.map(\.id))
+            let merged = existing + boards.filter { known.insert($0.id).inserted }
+            if merged != existing { next.boards = merged; changed = true }
+        }
+        if changed { persistInBackground(next) }
+    }
+
+    /// Capture the current library on the main actor; encode it on the same FIFO
+    /// as explicit saves. The editor only shows a checkmark after the atomic write.
+    func autosaveDraft(_ value: EditorDraft, remove: Bool, session: UUID,
+                       completion: @escaping @MainActor @Sendable (Bool) -> Void) {
+        guard generation == session else { completion(false); return }
+        var next = library
+        if remove {
+            guard next.draft(for: value.key) != nil else { completion(true); return }
+            next.discardDraft(value.key)
+        } else {
+            next.store(value)
+        }
+        persistInBackground(next, completion: completion)
+    }
+
+    private func persistInBackground(_ next: LocalLibrary,
+                                     completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
+        let boardsChanged = next.boards != library.boards
+        library = next
+        if boardsChanged { updatePresentation() }
+        let stamp = generation
+        persistence.enqueue(next, name: filename(index.current)) { [weak self] message in
+            guard message != nil || completion != nil else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.generation == stamp else { completion?(false); return }
+                if let message { self.failure = message }
+                completion?(message == nil)
+            }
         }
     }
 
+    func flushLibrary() async { await persistence.flush() }
+
+    private func updatePresentation() {
+        let ids = Set(library.favorites.map(\.id))
+        if favoriteIDs != ids { favoriteIDs = ids }
+        let boards = library.boards ?? Array(Board.defaults.dropFirst())
+        if availableBoards != boards { availableBoards = boards }
+        let names = Dictionary(boards.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        if boardNames != names { boardNames = names }
+        let hidden = library.hiddenBoards ?? []
+        if hiddenBoards != hidden { hiddenBoards = hidden }
+        let terms = library.mutedTerms ?? []
+        if mutedTerms != terms { mutedTerms = terms }
+    }
+
+    func remember(_ page: ThreadPage, floor: Int64? = nil) {
+        var next = library
+        next.history.removeAll { $0.id == page.topic.id }
+        next.history.insert(ReadingRecord(topic: page.topic, page: page.page, floor: floor), at: 0)
+        next.history = Array(next.history.prefix(250))
+        persistInBackground(next)
+    }
+
     func isMuted(_ text: String) -> Bool {
-        (library.mutedTerms ?? []).contains { text.localizedCaseInsensitiveContains($0) }
+        mutedTerms.contains { text.localizedCaseInsensitiveContains($0) }
     }
 
     func favorite(_ topic: Topic, page: ThreadPage? = nil) {
@@ -202,17 +327,22 @@ final class Workspace {
         } else {
             credentials = nil
         }
-        let contents = try disk.read(filename(id), as: LocalLibrary.self) ?? LocalLibrary()
+        let contents = try persistence.read(filename(id), as: LocalLibrary.self) ?? LocalLibrary()
         next.current = id
         if persist { try disk.write(next, name: "accounts.json") }
         let old = community.transport
-        community = Community(transport: ForumTransport(credentials: credentials, accountID: id, vault: vault))
-        if next.current != index.current {
+        let transport = ForumTransport(credentials: credentials, accountID: id, vault: vault)
+        community = Community(transport: transport)
+        images = ImageLoader(transport: transport)
+        if next.current != index.current, publishesWidget, WidgetSnapshot.canShare {
+            publishedCount = nil
             WidgetSnapshot.save(nil, kind: WidgetSnapshot.forumKind)
             WidgetCenter.shared.reloadAllTimelines()
         }
         index = next
         library = contents
+        updatePresentation()
+        inbox.reset()
         generation = UUID()
         Task { await old.invalidate() }
     }

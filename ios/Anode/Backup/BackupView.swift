@@ -81,6 +81,7 @@ struct BackupView: View {
             }
         }
         .navigationTitle("备份与恢复")
+        .toolbar(.hidden, for: .tabBar)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "Anode-iOS-Backup") { result in
             switch result {
             case .success: status = "加密备份已保存。"

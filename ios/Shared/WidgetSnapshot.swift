@@ -7,6 +7,8 @@ struct WidgetSnapshot: Codable, Sendable {
     static let forumKind = "AnodeDailyPulse"
     private static let group = "group.org.munchymeow.anode.ios"
 
+    static let canShare = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil
+
     static func read(_ kind: String) -> WidgetSnapshot? {
         guard let data = UserDefaults(suiteName: group)?.data(forKey: kind) else { return nil }
         return try? JSONDecoder().decode(Self.self, from: data)

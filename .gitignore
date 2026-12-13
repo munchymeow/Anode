@@ -24,3 +24,12 @@ Thumbs.db
 key.properties
 .env
 .env.*
+
+# Local Xcode project snapshots; the maintained project is ios/Anode.xcodeproj
+/ios/Anode ?.xcodeproj/
+
+# Raw XCTest media and debug exports; curated screenshots remain in the docs tree
+/docs/ios/screenshots/before/*Synthesized*
+/docs/ios/screenshots/before/*UI Snapshot*
+/docs/ios/screenshots/before/*Crash Log*
+/docs/ios/screenshots/before/*Screen Recording*

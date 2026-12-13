@@ -1,12 +1,26 @@
 import SwiftUI
 
+extension ThreadPage {
+    /// Reloading the same page must not initiate a second, animated scroll.
+    func scrollTarget(previousPage: Int?, requested: Int64?) -> Int64? {
+        if let requested { return requested }
+        guard let previousPage, previousPage != page else { return nil }
+        return floors.first?.index
+    }
+}
+
 struct ThreadView: View {
     @Environment(Workspace.self) private var workspace
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let topic: Topic
     var startPage = 1
     var startFloor: Int64?
     @State private var loaded: ThreadPage?
+    @State private var warmupID: UUID?
+    @State private var preparedTarget: Int64?
     @State private var error: String?
+    @State private var accessFailure: PostAccessError?
     @State private var onlyAuthor = false
     @State private var reversed = false
     @State private var editor: ComposeMode?
@@ -27,123 +41,83 @@ struct ThreadView: View {
     @State private var targetFloor = ""
     @State private var scrollToFloor: Int64?
 
-    private var saved: Bool { workspace.library.favorites.contains { $0.id == topic.id } }
+    private var saved: Bool { workspace.favoriteIDs.contains(topic.id) }
+
+    private var canReply: Bool { workspace.account != nil && loaded?.locked != true }
+
+    private var replyTitle: String {
+        if loaded?.locked == true { return "帖子已锁定" }
+        if loaded == nil && error != nil { return "暂时无法回复" }
+        return workspace.account == nil ? "登录后回复" : "写回复…"
+    }
 
     var body: some View {
         ScrollViewReader { reader in
-            List {
-                Section {
-                    Text(loaded?.topic.title ?? topic.title).font(.title2.bold())
-                    if let error {
-                        Label(error, systemImage: "exclamationmark.triangle").font(.footnote)
-                        if workspace.account == nil && loaded == nil {
-                            Text("游客无法读取帖子正文。登录 NodeSeek 并完成站点验证后即可阅读。")
-                                .font(.footnote).foregroundStyle(.secondary)
-                            Button("登录", systemImage: "person.crop.circle.badge.checkmark") { login = true }
-                                .accessibilityIdentifier("thread.login")
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    header
+                    if let error { feedback(error) }
+                    if let loaded {
+                        let floors = visibleFloors(loaded)
+                        ForEach(floors) { floor in
+                            VStack(alignment: .leading, spacing: 0) {
+                                FloorRow(floor: floor, isMain: floor.index == 0, ownerID: loaded.authorID,
+                                         canReply: canReply, canReact: workspace.account != nil && floor.id > 0,
+                                         actions: actions(for: floor, in: loaded, reader: reader))
+                                Divider().padding(.leading, Space.page)
+                            }
+                            .id(floor.index)
                         }
-                        Button("重试", systemImage: "arrow.clockwise") { Task { await load(startPage, floor: startFloor) } }
+                        if floors.isEmpty && !loading {
+                            EmptyState(title: "没有可显示的楼层", systemImage: "text.bubble",
+                                       message: onlyAuthor ? "关闭「只看楼主」查看全部回复。" : nil)
+                                .padding(.vertical, Space.xl)
+                        }
+                        PageFooter(page: loaded.page, pages: loaded.pages, busy: loading) { target in
+                            Task { await load(target) }
+                        }
+                    } else if loading {
+                        LoadingState(title: "正在加载帖子")
                     }
-                    if workspace.library.savedPages?[topic.id] != nil, error != nil && loaded != nil {
-                        Label("本地收藏快照", systemImage: "internaldrive").font(.caption).foregroundStyle(.secondary)
+                    Button { UIApplication.shared.open(topic.webURL) } label: {
+                        Label("在网站打开", systemImage: "safari").font(AnodeFont.footnote)
                     }
-                    if loaded == nil && !topic.excerpt.isEmpty { Text(topic.excerpt).foregroundStyle(.secondary) }
-                    if loading { ProgressView() }
+                    .padding(.horizontal, Space.page)
+                    .padding(.bottom, Space.l)
                 }
-                if let loaded {
-                    ForEach(visibleFloors(loaded)) { floor in
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                if let id = floor.authorID {
-                                    NavigationLink {
-                                        ProfileView(id: id)
-                                    } label: { Text(floor.author).font(.subheadline.weight(.semibold)) }
-                                    .buttonStyle(.plain).foregroundStyle(.tint)
-                                } else {
-                                    Text(floor.author).font(.subheadline.weight(.semibold))
-                                }
-                                Spacer()
-                                Button("#\(floor.index)") {
-                                    workspace.remember(loaded, floor: floor.index)
-                                }
-                                .buttonStyle(.borderless)
-                                .font(.caption.monospacedDigit())
-                                .accessibilityLabel("记住第 \(floor.index) 楼")
-                            }
-                            if !floor.date.isEmpty { Text(floor.date).font(.caption).foregroundStyle(.secondary) }
-                            MarkdownBody(markdown: floor.markdown)
-                        }
-                        .padding(.vertical, 8)
-                        .id(floor.index)
-                        .contextMenu {
-                            if floor.authorID != nil && floor.authorID == workspace.account?.identity.memberID && (floor.index == 0 || floor.id > 0) {
-                                Button("编辑", systemImage: "pencil") {
-                                    editor = floor.index == 0
-                                        ? .editTopic(loaded.topic, floor.markdown, loaded.rank)
-                                        : .editReply(topic.id, floor.id, floor.markdown)
-                                }
-                            }
-                            if workspace.account != nil, floor.id > 0 {
-                                Button("点赞", systemImage: "hand.thumbsup") {
-                                    selectedReaction = Reaction(floor: floor, segment: "upvote", title: "点赞")
-                                }.disabled(reactionBusy)
-                                Button("加鸡腿", systemImage: "gift") {
-                                    selectedReaction = Reaction(floor: floor, segment: "like", title: "加鸡腿")
-                                }.disabled(reactionBusy)
-                                Button("反对", systemImage: "hand.thumbsdown") {
-                                    selectedReaction = Reaction(floor: floor, segment: "dislike", title: "反对")
-                                }.disabled(reactionBusy)
-                            }
-                            if !loaded.locked {
-                                Button("回复此楼", systemImage: "arrowshape.turn.up.left") {
-                                    if workspace.account == nil { login = true }
-                                    else { editor = .reply(topic.id, "@\(floor.author) ") }
-                                }
-                            }
-                        }
-                    }
-                    Section {
-                        HStack {
-                            Button("上一页") { Task { await load(loaded.page - 1) } }
-                                .disabled(loaded.page <= 1 || loading)
-                            Spacer()
-                            Button("\(loaded.page) / \(loaded.pages)") {
-                                targetPage = loaded.page
-                                targetFloor = ""
-                                jump = true
-                            }.monospacedDigit()
-                            Spacer()
-                            Button("下一页") { Task { await load(loaded.page + 1) } }
-                                .disabled(loaded.page >= loaded.pages || loading)
-                        }
-                        .buttonStyle(.borderless)
-                    }
-                }
-                Link("在网站打开", destination: topic.webURL)
             }
+            .scrollDismissesKeyboard(.interactively)
             .onChange(of: scrollToFloor) { _, floor in
                 if let floor {
-                    withAnimation { reader.scrollTo(floor, anchor: .top) }
+                    withAnimation(Motion.content(reduceMotion)) { reader.scrollTo(floor, anchor: .top) }
                     scrollToFloor = nil
                 }
             }
         }
-        .navigationTitle("帖子")
+        .background(Palette.background)
+        .navigationTitle(loaded?.topic.board.isEmpty == false ? loaded?.topic.board ?? "帖子" : "帖子")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load(startPage, floor: startFloor) }
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar(sizeClass == .regular ? .visible : .hidden, for: .tabBar)
+        .task { if loaded == nil { await load(startFloor.map(ContentLinks.page(for:)) ?? startPage, floor: startFloor) } }
+        .contentLinks(topic: topic.id, participants: loaded?.floors ?? []) { page, floor in
+            if page == loaded?.page {
+                if let floor { scrollToFloor = floor }
+            } else { Task { await load(page, floor: floor) } }
+        }
+        .task(id: warmupID, priority: .utility) {
+            guard warmupID != nil, let loaded else { return }
+            try? await MarkdownCache.shared.prepareFloors(loaded.floors, firstPass: false, target: preparedTarget)
+        }
         .refreshable { await load(loaded?.page ?? startPage) }
-        .safeAreaInset(edge: .bottom) {
-            if let loaded, !loaded.locked {
-                Button {
-                    if workspace.account == nil { login = true } else { editor = .reply(topic.id, "") }
-                } label: {
-                    Label("写回复", systemImage: "square.and.pencil").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.horizontal)
-                .padding(.vertical, 6)
-                .background(.bar)
-            }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ThreadActionBar(replyTitle: replyTitle, replyEnabled: loaded != nil && loaded?.locked != true, saved: saved,
+                            collected: collected, page: loaded?.page ?? 1, pages: loaded?.pages ?? 1,
+                            shareURL: topic.webURL,
+                            reply: { beginReply("") },
+                            toggleSaved: { workspace.favorite(loaded?.topic ?? topic, page: loaded); Haptics.success() },
+                            toggleCollected: { if let collected { Task { await collection(!collected) } } },
+                            pickPage: { targetPage = loaded?.page ?? 1; targetFloor = ""; jump = true })
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -152,13 +126,16 @@ struct ThreadView: View {
                         workspace.favorite(loaded?.topic ?? topic, page: loaded)
                     }
                     if let collected, workspace.account != nil {
-                        Button(collected ? "取消站点收藏" : "添加站点收藏", systemImage: "star") {
+                        Button(collected ? "取消站点收藏" : "添加站点收藏", systemImage: collected ? "star.slash" : "star") {
                             Task { await collection(!collected) }
                         }.disabled(changingCollection)
                     }
+                    Divider()
                     Toggle("只看楼主", isOn: $onlyAuthor).disabled(loaded?.authorID == nil)
                     Toggle("倒序", isOn: $reversed)
-                    ShareLink(item: topic.webURL)
+                    Divider()
+                    ShareLink(item: topic.webURL) { Label("分享", systemImage: "square.and.arrow.up") }
+                    Button("复制链接", systemImage: "link") { UIPasteboard.general.url = topic.webURL }
                 } label: { Label("帖子操作", systemImage: "ellipsis.circle") }
             }
         }
@@ -178,7 +155,9 @@ struct ThreadView: View {
                     TextField("页中楼层（选填）", text: $targetFloor).keyboardType(.numberPad)
                 }
                 .navigationTitle("跳转")
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("取消") { jump = false } }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("前往") {
                             jump = false
@@ -187,38 +166,111 @@ struct ThreadView: View {
                     }
                 }
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.height(240)])
         }
     }
 
+    private var header: some View {
+        let current = loaded?.topic ?? topic
+        return ThreadHeader(title: current.title, board: current.board, views: loaded?.views ?? topic.views,
+                            collections: loaded?.collections, replies: topic.replies,
+                            pinned: topic.pinned, locked: loaded?.locked == true,
+                            requiredRank: accessFailure?.requiredRank ?? current.requiredRank ?? topic.requiredRank)
+    }
+
+    @ViewBuilder
+    private func feedback(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            ErrorState(message: message) { Task { await load(startPage, floor: startFloor) } }
+            if (workspace.account == nil || accessFailure == .signInRequired) && loaded == nil {
+                Text("请登录 NodeSeek 并完成站点验证，阅读权限以当前账号为准。")
+                    .font(AnodeFont.footnote).foregroundStyle(Palette.secondaryText)
+                Button("登录", systemImage: "person.crop.circle.badge.checkmark") { login = true }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("thread.login")
+            }
+            if workspace.library.savedPages?[topic.id] != nil, loaded != nil {
+                Label("正在显示本地收藏的快照", systemImage: "internaldrive").font(AnodeFont.metadata).foregroundStyle(Palette.secondaryText)
+            }
+        }
+        .padding(.horizontal, Space.page)
+        .padding(.vertical, Space.s)
+    }
+
+    private func beginReply(_ prefix: String) {
+        if workspace.account == nil { login = true }
+        else if loaded != nil && loaded?.locked != true { editor = .reply(topic.id, prefix) }
+    }
+
+    private func actions(for floor: Floor, in page: ThreadPage, reader: ScrollViewProxy) -> FloorActions {
+        var result = FloorActions()
+        result.react = { segment in
+            let titles = ["upvote": "点赞", "like": "加鸡腿", "dislike": "反对"]
+            selectedReaction = Reaction(floor: floor, segment: segment, title: titles[segment] ?? segment)
+        }
+        result.reply = { beginReply(floor.index == 0 ? "" : "@\(floor.author) #\(floor.index) ") }
+        if floor.authorID != nil, floor.authorID == workspace.account?.identity.memberID, floor.index == 0 || floor.id > 0 {
+            result.edit = {
+                editor = floor.index == 0
+                    ? .editTopic(page.topic, floor.markdown, page.rank)
+                    : .editReply(topic.id, floor.id, floor.markdown)
+            }
+        }
+        result.remember = {
+            workspace.remember(page, floor: floor.index)
+            Haptics.success()
+        }
+        result.jump = { target in
+            guard page.floors.contains(where: { $0.index == target }) else {
+                let number = ContentLinks.page(for: target)
+                guard number != page.page, number <= page.pages else { return false }
+                Task { await load(number, floor: target) }
+                return true
+            }
+            withAnimation(Motion.content(reduceMotion)) { reader.scrollTo(target, anchor: .top) }
+            return true
+        }
+        result.copy = { UIPasteboard.general.string = floor.markdown }
+        return result
+    }
+
     private func visibleFloors(_ page: ThreadPage) -> [Floor] {
-        let visible = page.floors.filter { !workspace.isMuted($0.markdown) }
-        var result = onlyAuthor ? visible.filter { $0.authorID == page.authorID } : visible
+        let terms = workspace.mutedTerms
+        guard onlyAuthor || reversed || !terms.isEmpty else { return page.floors }
+        var result = page.floors.filter { floor in
+            (!onlyAuthor || floor.authorID == page.authorID) &&
+                !terms.contains(where: { floor.markdown.localizedCaseInsensitiveContains($0) })
+        }
         if reversed { result.reverse() }
         return result
     }
 
     private func load(_ page: Int, floor: Int64? = nil) async {
         guard !loading else { return }
+        let previousPage = loaded?.page
         let generation = workspace.generation
         loading = true
         error = nil
+        accessFailure = nil
         if loaded == nil, let saved = workspace.library.savedPages?[topic.id] {
             loaded = saved
-            scrollToFloor = floor ?? saved.floors.first?.index
+            scrollToFloor = floor
         }
         defer { loading = false }
         do {
-            let result = try await workspace.community.thread(topic.id, page: page)
+            let result = try await workspace.community.thread(topic.id, page: page, target: floor)
             guard !Task.isCancelled, generation == workspace.generation else { return }
             loaded = result
+            preparedTarget = floor
+            warmupID = UUID()
             collected = result.collected
             workspace.remember(result, floor: floor)
-            scrollToFloor = floor ?? result.floors.first?.index
+            scrollToFloor = result.scrollTarget(previousPage: previousPage, requested: floor)
         } catch is CancellationError {
         } catch {
             guard generation == workspace.generation else { return }
-            self.error = error.localizedDescription
+            accessFailure = error as? PostAccessError
+            self.error = ThreadFailure.message(error, topic: loaded?.topic ?? topic)
         }
     }
 
@@ -248,26 +300,34 @@ struct ThreadView: View {
 
 struct MarkdownBody: View {
     let markdown: String
-    @State private var viewing: Photo?
-    @State private var vote: PollPlayback?
-
-    private struct Photo: Identifiable {
-        let url: URL
-        var id: URL { url }
-    }
-
-    private var blocks: [MarkdownBlock] { MarkdownParser.parse(markdown) }
+    var font: Font = AnodeFont.body
+    var lineSpacing: CGFloat = Leading.reading
+    @State private var viewing: GalleryRequest?
 
     var body: some View {
-        MarkdownBlocksView(blocks: blocks) { viewing = Photo(url: $0) }
-            .sheet(item: $viewing) { ForumImageView(url: $0.url) }
-            .sheet(item: $vote) { PollView(poll: $0) }
-            .environment(\.openURL, OpenURLAction { url in
-                if let poll = PollPlayback(url) {
-                    vote = poll
-                    return .handled
-                }
-                return ["https", "http"].contains(url.scheme?.lowercased() ?? "") ? .systemAction : .discarded
-            })
+        let document = MarkdownCache.shared.document(for: markdown)
+        let gallery = document.gallery
+        MarkdownBlocksView(blocks: document.blocks, font: font, lineSpacing: lineSpacing, gallery: gallery) { tapped in
+            viewing = GalleryRequest(urls: gallery.isEmpty ? [tapped] : gallery, start: tapped)
+        }
+        .fullScreenCover(item: $viewing) { ForumImageView(urls: $0.urls, start: $0.start) }
     }
+
+    nonisolated static func imageURLs(in blocks: [MarkdownBlock]) -> [URL] {
+        blocks.flatMap { block -> [URL] in
+            switch block {
+            case .image(_, let address): return MarkdownBlocksView.imageURL(address).map { [$0] } ?? []
+            case .quote(let inner): return imageURLs(in: inner)
+            case .tabs(let tabs): return tabs.flatMap { imageURLs(in: $0.blocks) }
+            case .list(_, _, let items): return items.flatMap { imageURLs(in: $0.blocks) }
+            default: return []
+            }
+        }
+    }
+}
+
+struct GalleryRequest: Identifiable {
+    let urls: [URL]
+    let start: URL
+    var id: URL { start }
 }

@@ -47,6 +47,7 @@ final class LiveProbeUITests: XCTestCase {
         print("THREAD-NAV-TITLE: \(app.navigationBars.element(boundBy: 0).identifier)")
     }
 
+    @MainActor
     private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

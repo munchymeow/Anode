@@ -26,6 +26,7 @@ struct ContentFilterView: View {
             }
         }
         .navigationTitle("内容过滤")
+        .toolbar(.hidden, for: .tabBar)
     }
 
     private var cleaned: String { term.trimmingCharacters(in: .whitespacesAndNewlines) }

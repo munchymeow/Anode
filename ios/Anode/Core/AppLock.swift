@@ -75,6 +75,7 @@ struct AppLockSettings: View {
             }
         }
         .navigationTitle("应用锁")
+        .toolbar(.hidden, for: .tabBar)
     }
 
     private func change() async {

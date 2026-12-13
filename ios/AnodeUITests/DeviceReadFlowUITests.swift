@@ -15,7 +15,7 @@ final class DeviceReadFlowUITests: XCTestCase {
         app.launch()
 
         // 1. Home feed
-        let firstTopic = app.cells.buttons.firstMatch
+        let firstTopic = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "topic.")).firstMatch
         XCTAssertTrue(firstTopic.waitForExistence(timeout: 40), "No topic row appeared on the home feed")
         shot(app, "01-home")
         XCTAssertFalse(app.staticTexts["访客 RSS"].exists, "Home still shows the guest RSS feed")
@@ -23,7 +23,7 @@ final class DeviceReadFlowUITests: XCTestCase {
 
         // 2. Open a thread
         firstTopic.tap()
-        XCTAssertTrue(app.navigationBars["帖子"].waitForExistence(timeout: 15), "Thread screen did not open")
+        XCTAssertTrue(app.staticTexts["thread.title"].waitForExistence(timeout: 15), "Thread screen did not open")
         sleep(6)
         shot(app, "02-thread-top")
         XCTAssertFalse(app.buttons["thread.login"].exists, "Thread asked a signed-in user to log in")
@@ -49,7 +49,8 @@ final class DeviceReadFlowUITests: XCTestCase {
         XCTAssertTrue(app.cells.buttons.firstMatch.waitForExistence(timeout: 10), "Did not return to the feed")
 
         // 5. Search
-        let search = app.searchFields.firstMatch
+        goTab("搜索", app)
+        let search = app.textFields["search.input"]
         if search.waitForExistence(timeout: 5) {
             search.tap()
             search.typeText("dmit\n")
@@ -60,11 +61,16 @@ final class DeviceReadFlowUITests: XCTestCase {
             if cancel.exists { cancel.tap() }
         }
 
-        // 6. Account page
+        // 6. Messages is a top-level tab. Listing never marks messages as read.
+        goTab("消息", app)
+        XCTAssertTrue(app.segmentedControls["inbox.categories"].waitForExistence(timeout: 15))
+        shot(app, "06-inbox")
+
+        // 7. Account page
         goTab("我的", app)
         sleep(2)
         shot(app, "07-account")
-        for destination in ["消息", "每日签到", "草稿"] {
+        for destination in ["每日签到", "草稿"] {
             let row = app.buttons[destination].firstMatch
             guard row.waitForExistence(timeout: 5) else {
                 print("FLOW missing account row \(destination)")

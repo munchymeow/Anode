@@ -1,14 +1,21 @@
 import Foundation
+import SwiftSoup
 
 enum MarkdownBlock: Equatable, Sendable {
     case heading(level: Int, text: String)
     case paragraph(String)
     case code(language: String, text: String)
     case quote([MarkdownBlock])
+    case tabs([MarkdownTab])
     case list(ordered: Bool, start: Int, items: [MarkdownListItem])
     case table(MarkdownTable)
     case rule
     case image(alt: String, url: String)
+}
+
+struct MarkdownTab: Equatable, Sendable {
+    var title: String
+    var blocks: [MarkdownBlock]
 }
 
 struct MarkdownListItem: Equatable, Sendable {
@@ -33,7 +40,7 @@ enum MarkdownParser {
         let normalized = String(source.prefix(maximumLength))
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
-        return parse(lines: normalized.components(separatedBy: "\n").map(expandTabs), depth: 0)
+        return parse(lines: normalized.components(separatedBy: "\n"), depth: 0)
     }
 
     // MARK: - Block structure
@@ -43,11 +50,13 @@ enum MarkdownParser {
         var blocks: [MarkdownBlock] = []
         var index = 0
         while index < lines.count {
-            let line = lines[index]
+            let line = expandTabs(lines[index])
             if line.allSatisfy({ $0 == " " }) {
                 index += 1
             } else if let fence = openingFence(line) {
                 index = readFence(lines, from: index, fence: fence, into: &blocks)
+            } else if let container = openingTabs(line) {
+                index = readTabs(lines, from: index, length: container, depth: depth, into: &blocks)
             } else if let heading = heading(line) {
                 blocks.append(heading)
                 index += 1
@@ -61,6 +70,8 @@ enum MarkdownParser {
                 index = table.next
             } else if listMarker(line) != nil {
                 index = readList(lines, from: index, depth: depth, into: &blocks)
+            } else if indentation(of: line) >= 4 {
+                index = readIndentedCode(lines, from: index, into: &blocks)
             } else {
                 index = readParagraph(lines, from: index, into: &blocks)
             }
@@ -114,9 +125,7 @@ enum MarkdownParser {
         var index = start + 1
         while index < lines.count {
             let line = lines[index]
-            let rest = line.dropFirst(min(indentation(of: line), 3))
-            if indentation(of: line) < 4, rest.prefix(while: { $0 == fence.character }).count >= fence.length,
-               rest.drop(while: { $0 == fence.character }).allSatisfy({ $0 == " " }) {
+            if closesFence(line, fence: fence) {
                 index += 1
                 break
             }
@@ -124,6 +133,112 @@ enum MarkdownParser {
             index += 1
         }
         blocks.append(.code(language: fence.language, text: body.joined(separator: "\n")))
+        return index
+    }
+
+    private static func closesFence(_ line: String, fence: Fence) -> Bool {
+        let rest = line.dropFirst(min(indentation(of: line), 3))
+        return indentation(of: line) < 4 && rest.prefix(while: { $0 == fence.character }).count >= fence.length
+            && rest.drop(while: { $0 == fence.character }).allSatisfy({ $0 == " " })
+    }
+
+    private static func readIndentedCode(_ lines: [String], from start: Int, into blocks: inout [MarkdownBlock]) -> Int {
+        var body: [String] = []
+        var index = start
+        while index < lines.count {
+            let line = expandTabs(lines[index])
+            if line.allSatisfy({ $0 == " " }) { body.append("") }
+            else if indentation(of: line) >= 4 { body.append(String(line.dropFirst(4))) }
+            else { break }
+            index += 1
+        }
+        while body.last == "" { body.removeLast() }
+        blocks.append(.code(language: "", text: body.joined(separator: "\n")))
+        return index
+    }
+
+    // MARK: - NodeSeek tab containers
+
+    private static func colonFence(_ line: String) -> (length: Int, info: String)? {
+        guard indentation(of: line) < 4 else { return nil }
+        let rest = line.drop(while: { $0 == " " })
+        let length = rest.prefix(while: { $0 == ":" }).count
+        guard length >= 3 else { return nil }
+        return (length, rest.dropFirst(length).trimmingCharacters(in: .whitespaces))
+    }
+
+    private static func openingTabs(_ line: String) -> Int? {
+        guard let marker = colonFence(line), marker.length >= 4, marker.info == "tabs" else { return nil }
+        return marker.length
+    }
+
+    private static func tabTitle(_ info: String) -> String? {
+        guard info == "tab-item" || info.hasPrefix("tab-item ") || info.hasPrefix("tab-item\t") else { return nil }
+        return info.dropFirst(8).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Match colon fences only outside code. Nested containers keep their own delimiters, then use
+    /// the same bounded parser as the rest of a post. Incomplete exports retain all readable content.
+    private static func readTabs(_ lines: [String], from start: Int, length: Int, depth: Int,
+                                 into blocks: inout [MarkdownBlock]) -> Int {
+        var tabs: [MarkdownTab] = []
+        var title: String?
+        var itemLength: Int?
+        var content: [String] = []
+        var nested: [Int] = []
+        var code: Fence?
+        var index = start + 1
+
+        func flushTabs() {
+            if !tabs.isEmpty { blocks.append(.tabs(tabs)); tabs.removeAll(keepingCapacity: true) }
+        }
+        func flushContent() {
+            if let title {
+                tabs.append(MarkdownTab(title: title, blocks: parse(lines: content, depth: depth + 1)))
+            } else if content.contains(where: { !$0.allSatisfy({ $0 == " " }) }) {
+                flushTabs()
+                blocks += parse(lines: content, depth: depth + 1)
+            }
+            title = nil
+            itemLength = nil
+            content.removeAll(keepingCapacity: true)
+        }
+
+        while index < lines.count {
+            let line = lines[index]
+            if let active = code {
+                content.append(line)
+                if closesFence(line, fence: active) { code = nil }
+            } else if let fence = openingFence(line) {
+                code = fence
+                content.append(line)
+            } else if let inner = openingTabs(line) {
+                nested.append(inner)
+                content.append(line)
+            } else if let marker = colonFence(line) {
+                if let inner = nested.last {
+                    content.append(line)
+                    if marker.info.isEmpty, marker.length >= inner { nested.removeLast() }
+                } else if marker.info.isEmpty, marker.length >= length {
+                    flushContent()
+                    flushTabs()
+                    return index + 1
+                } else if marker.length < length, let nextTitle = tabTitle(marker.info) {
+                    flushContent()
+                    title = nextTitle.isEmpty ? "选项 \(tabs.count + 1)" : nextTitle
+                    itemLength = marker.length
+                } else if marker.info.isEmpty, let itemLength, marker.length >= itemLength {
+                    flushContent()
+                } else {
+                    content.append(line)
+                }
+            } else {
+                content.append(line)
+            }
+            index += 1
+        }
+        flushContent()
+        flushTabs()
         return index
     }
 
@@ -156,7 +271,7 @@ enum MarkdownParser {
         var inner: [String] = []
         var index = start
         while index < lines.count {
-            let line = lines[index]
+            let line = expandTabs(lines[index])
             let trimmed = line.drop(while: { $0 == " " })
             if indentation(of: line) < 4, trimmed.hasPrefix(">") {
                 var content = trimmed.dropFirst()
@@ -183,7 +298,8 @@ enum MarkdownParser {
         let text: String
     }
 
-    private static func listMarker(_ line: String) -> Marker? {
+    private static func listMarker(_ source: String) -> Marker? {
+        let line = expandTabs(source)
         let indent = indentation(of: line)
         guard indent < 4 else { return nil }
         let rest = line.dropFirst(indent)
@@ -203,7 +319,9 @@ enum MarkdownParser {
             symbol = delimiter
             markerLength = digits.count + 1
         } else { return nil }
-        let afterMarker = rest.dropFirst(markerLength)
+        // Tabs after a marker advance to a tab stop, just like indentation before it.
+        let column = indent + markerLength
+        let afterMarker = expandTabs(String(repeating: " ", count: column) + String(rest.dropFirst(markerLength))).dropFirst(column)
         guard afterMarker.isEmpty || afterMarker.first == " " else { return nil }
         // A horizontal rule such as "* * *" or "- - -" is not a list.
         if !ordered, isRule(line) { return nil }
@@ -224,7 +342,7 @@ enum MarkdownParser {
             index += 1
             var sawBlank = false
             while index < lines.count {
-                let line = lines[index]
+                let line = expandTabs(lines[index])
                 if line.allSatisfy({ $0 == " " }) {
                     sawBlank = true
                     content.append("")
@@ -255,10 +373,11 @@ enum MarkdownParser {
     private static func makeItem(_ content: [String], depth: Int) -> MarkdownListItem {
         var lines = content
         var checked: Bool?
-        if let head = lines.first {
-            for (prefix, state) in [("[ ] ", false), ("[x] ", true), ("[X] ", true)] where head.hasPrefix(prefix) {
-                checked = state
-                lines[0] = String(head.dropFirst(prefix.count))
+        if let head = lines.first, head.hasPrefix("[ ]") || head.hasPrefix("[x]") || head.hasPrefix("[X]") {
+            let rest = head.dropFirst(3)
+            if rest.isEmpty || rest.first == " " || rest.first == "\t" {
+                checked = !head.hasPrefix("[ ]")
+                lines[0] = String(rest.drop(while: { $0 == " " || $0 == "\t" }))
             }
         }
         return MarkdownListItem(checked: checked, blocks: parse(lines: lines, depth: depth + 1))
@@ -298,17 +417,19 @@ enum MarkdownParser {
         var cells: [String] = []
         var current = ""
         var escaped = false
-        var inCode = false
-        for character in line.trimmingCharacters(in: .whitespaces) {
+        let row = line.trimmingCharacters(in: .whitespaces)
+        let code = MarkdownCodeSpans.ranges(in: row)
+        var codeIndex = 0
+        for index in row.indices {
+            let character = row[index]
+            while codeIndex < code.count, index >= code[codeIndex].upperBound { codeIndex += 1 }
+            let inCode = codeIndex < code.count && code[codeIndex].contains(index)
             if escaped {
                 if character != "|" { current.append("\\") }
                 current.append(character)
                 escaped = false
             } else if character == "\\" {
                 escaped = true
-            } else if character == "`" {
-                inCode.toggle()
-                current.append(character)
             } else if character == "|" && !inCode {
                 cells.append(current)
                 current = ""
@@ -327,7 +448,7 @@ enum MarkdownParser {
     // MARK: - Paragraphs
 
     private static func startsBlock(_ line: String) -> Bool {
-        if openingFence(line) != nil || heading(line) != nil || isRule(line) { return true }
+        if openingFence(line) != nil || openingTabs(line) != nil || heading(line) != nil || isRule(line) { return true }
         if indentation(of: line) < 4, line.drop(while: { $0 == " " }).hasPrefix(">") { return true }
         return false
     }
@@ -348,14 +469,14 @@ enum MarkdownParser {
         }
         var pending: [String] = []
         func flush() {
-            if !pending.isEmpty { blocks.append(.paragraph(pending.joined(separator: "\n"))) }
+            let value = pending.joined(separator: "\n").trimmingCharacters(in: .newlines)
+            if !value.isEmpty { blocks.append(.paragraph(value)) }
             pending = []
         }
-        for line in text {
-            if let image = standaloneImage(line) {
-                flush()
-                blocks.append(image)
-            } else { pending.append(line) }
+        // Code spans and HTML code can cross soft line breaks. Expand the whole paragraph.
+        for part in InlineContent.expand(text.joined(separator: "\n")) {
+            if case .paragraph(let content) = part { pending.append(content) }
+            else { flush(); blocks.append(part) }
         }
         flush()
         return max(index, start + 1)
@@ -364,9 +485,179 @@ enum MarkdownParser {
     static func standaloneImage(_ line: String) -> MarkdownBlock? {
         guard line.hasPrefix("!["), line.hasSuffix(")"), let separator = line.range(of: "](") else { return nil }
         let alt = String(line[line.index(line.startIndex, offsetBy: 2)..<separator.lowerBound])
-        let address = String(line[separator.upperBound..<line.index(before: line.endIndex)])
-            .split(separator: " ", maxSplits: 1).first.map(String.init) ?? ""
+        let destination = String(line[separator.upperBound..<line.index(before: line.endIndex)]).trimmingCharacters(in: .whitespaces)
+        let address: String
+        if destination.hasPrefix("<"), let end = destination.firstIndex(of: ">") {
+            address = String(destination[destination.index(after: destination.startIndex)..<end])
+        } else {
+            address = destination.split(whereSeparator: { $0 == " " || $0 == "\t" }).first.map(String.init) ?? ""
+        }
         guard !alt.contains("]"), !address.isEmpty, !address.contains(")") else { return nil }
-        return .image(alt: alt, url: address)
+        return .image(alt: InlineContent.decodeEntities(alt), url: InlineContent.decodeEntities(address))
+    }
+}
+
+/// Match exact runs once, including spans with shorter backticks and soft line breaks.
+enum MarkdownCodeSpans {
+    static func ranges(in text: String) -> [Range<String.Index>] {
+        var runs: [(range: Range<String.Index>, length: Int, escaped: Bool)] = []
+        var index = text.startIndex
+        var slashes = 0
+        while index < text.endIndex {
+            if text[index] == "\\" { slashes += 1; index = text.index(after: index); continue }
+            if text[index] == "`" {
+                let start = index
+                while index < text.endIndex, text[index] == "`" { index = text.index(after: index) }
+                runs.append((start..<index, text.distance(from: start, to: index), slashes % 2 == 1))
+            } else { index = text.index(after: index) }
+            slashes = 0
+        }
+        var next: [Int: Int] = [:]
+        var closing = [Int?](repeating: nil, count: runs.count)
+        for i in runs.indices.reversed() {
+            closing[i] = next[runs[i].length]
+            next[runs[i].length] = i
+        }
+        var result: [Range<String.Index>] = []
+        var i = 0
+        while i < runs.count {
+            if !runs[i].escaped, let end = closing[i] {
+                result.append(runs[i].range.lowerBound..<runs[end].range.upperBound)
+                i = end + 1
+            } else { i += 1 }
+        }
+        return result
+    }
+}
+
+/// Only translate presentation tags. No script execution, remote document loads or CSS.
+enum InlineContent {
+    private static let tokens = try! NSRegularExpression(
+        pattern: #"(?i)<video\b[^>]{0,2048}>[\s\S]*?</video>|<code\b[^>]{0,2048}>[\s\S]*?(?:</code>|$)|<a\b[^>]{0,2048}>[\s\S]*?</a>|!\[([^\]\n]*)\]\(([^)\n]+)\)|<[^<>]{1,2048}>"#)
+    private static let entities = try! NSRegularExpression(pattern: #"&(?:#([0-9]{1,8})|#[xX]([0-9a-fA-F]{1,8})|([a-zA-Z]{2,32}));"#)
+    private static let tags = ["<strong>":"**","</strong>":"**","<b>":"**","</b>":"**",
+                               "<i>":"*","</i>":"*","<em>":"*","</em>":"*","<del>":"~~","</del>":"~~",
+                               "<s>":"~~","</s>":"~~","<br>":"\n","<br/>":"\n","<br />":"\n",
+                               "<p>":"","</p>":"\n"]
+    static func expand(_ line: String) -> [MarkdownBlock] { expand(line, images: true) }
+
+    static func markdown(_ line: String) -> String {
+        expand(line, images: false).compactMap { if case .paragraph(let text) = $0 { text } else { nil } }.joined()
+    }
+
+    static func literal(_ text: String) -> String {
+        text.reduce(into: "") { result, character in
+            if character.isASCII, character.isPunctuation || character.isSymbol { result.append("\\") }
+            result.append(character)
+        }
+    }
+
+    private static func expand(_ line: String, images: Bool) -> [MarkdownBlock] {
+        guard line.contains("<") || line.contains("![") else { return [.paragraph(line)] }
+        var parts = [MarkdownBlock]()
+        var pending = ""
+        var start = line.startIndex
+        let protected = MarkdownCodeSpans.ranges(in: line)
+        var protectedIndex = 0
+        for match in tokens.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
+            guard let span = Range(match.range, in: line) else { continue }
+            while protectedIndex < protected.count, protected[protectedIndex].upperBound <= span.lowerBound { protectedIndex += 1 }
+            if protectedIndex < protected.count, protected[protectedIndex].contains(span.lowerBound) { continue }
+            var before = span.lowerBound
+            var slashes = 0
+            while before > line.startIndex {
+                before = line.index(before: before)
+                if line[before] != "\\" { break }
+                slashes += 1
+            }
+            if slashes % 2 == 1 { continue }
+            pending += line[start..<span.lowerBound]
+            start = span.upperBound
+            let raw = String(line[span])
+            let tag = raw.lowercased()
+            if tag.range(of: #"^<code(?:\s|>)"#, options: .regularExpression) != nil, let open = raw.firstIndex(of: ">") {
+                let end = raw.range(of: "</code>", options: [.caseInsensitive, .backwards])?.lowerBound ?? raw.endIndex
+                let body = decodeEntities(String(raw[raw.index(after: open)..<end]))
+                let longest = body.split(whereSeparator: { $0 != "`" }).map(\.count).max() ?? 0
+                let fence = String(repeating: "`", count: longest + 1)
+                pending += fence + " " + body + " " + fence
+                continue
+            }
+            if let replacement = tags[tag] {
+                pending += replacement
+                continue
+            }
+            if tag.range(of: #"^<a\s"#, options: .regularExpression) != nil, let open = raw.firstIndex(of: ">"),
+               let close = raw.range(of: "</a>", options: [.caseInsensitive, .backwards]) {
+                if let href = attribute("href", String(raw[...open])), let url = ContentLinks.webURL(href) {
+                    let target = url.absoluteString.replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
+                    let label = markdown(String(raw[raw.index(after: open)..<close.lowerBound]))
+                        .replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+                    pending += "[" + label + "](" + target + ")"
+                } else { pending += literal(raw) }
+                continue
+            }
+            if tag.range(of: #"^<video(?:\s|>)"#, options: .regularExpression) != nil,
+               let doc = try? SwiftSoup.parseBodyFragment(raw) {
+                let sources = ((try? doc.select("video[src], source[src]").array()) ?? [])
+                    .compactMap { try? $0.attr("src") }.compactMap(ContentLinks.webURL)
+                if let sticker = sources.compactMap(ForumSticker.asset).first { pending += sticker.token }
+                else if let target = sources.first {
+                    let address = target.absoluteString.replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
+                    pending += "[视频](" + address + ")"
+                } else { pending += "[无法显示的视频]" }
+                continue
+            }
+            var image: MarkdownBlock?
+            if raw.hasPrefix("![") { image = MarkdownParser.standaloneImage(raw) }
+            else if tag.range(of: #"^<img\s"#, options: .regularExpression) != nil, let src = attribute("src", raw) {
+                image = .image(alt: attribute("alt", raw) ?? "", url: src)
+            }
+            if case .image(let alt, let address) = image,
+               let url = URL(string: address, relativeTo: ForumURL.home)?.absoluteURL, ImagePolicy.allows(url) {
+                if let sticker = ForumSticker.asset(url) { pending += sticker.token }
+                else if images {
+                    if !pending.isEmpty { parts.append(.paragraph(pending)); pending = "" }
+                    parts.append(.image(alt: alt, url: address))
+                } else { pending += literal(raw) }
+            } else if raw.hasPrefix("<") && !tag.hasPrefix("<https://") && !tag.hasPrefix("<http://") {
+                pending += literal(raw)
+            } else if raw.hasPrefix("![") { pending += literal(raw) }
+            else { pending += raw }
+        }
+        pending += line[start...]
+        if !pending.isEmpty { parts.append(.paragraph(pending)) }
+        return parts
+    }
+
+    private static func attribute(_ key: String, _ tag: String) -> String? {
+        let pattern = #"(?i)\s"# + key + #"\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: tag, range: NSRange(tag.startIndex..., in: tag)) else { return nil }
+        for group in 1...3 {
+            if let span = Range(match.range(at: group), in: tag) { return decodeEntities(String(tag[span])) }
+        }
+        return nil
+    }
+
+    static func decodeEntities(_ text: String) -> String {
+        let named = ["amp":"&", "lt":"<", "gt":">", "quot":"\"", "apos":"'", "nbsp":"\u{00A0}"]
+        var result = ""
+        var start = text.startIndex
+        for match in entities.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let span = Range(match.range, in: text) else { continue }
+            result += text[start..<span.lowerBound]
+            var decoded: String?
+            for (group, radix) in [(1, 10), (2, 16)] {
+                if let range = Range(match.range(at: group), in: text), let value = UInt32(text[range], radix: radix),
+                   value != 0, let scalar = UnicodeScalar(value) { decoded = String(scalar) }
+            }
+            if let range = Range(match.range(at: 3), in: text) {
+                decoded = named[String(text[range])] ?? (try? Entities.unescape(string: String(text[span]), strict: true))
+            }
+            result += decoded ?? String(text[span])
+            start = span.upperBound
+        }
+        return result + text[start...]
     }
 }

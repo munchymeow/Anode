@@ -1,5 +1,6 @@
 import SwiftUI
 import XCTest
+import UIKit
 @testable import Anode
 
 final class MarkdownTests: XCTestCase {
@@ -94,6 +95,129 @@ final class MarkdownTests: XCTestCase {
         XCTAssertEqual(parse(""), [])
     }
 
+    func testBenchmarkTabsKeepRichContentAndSurroundingParagraphs() {
+        let source = """
+        前言
+        :::: tabs
+        ::: tab-item 单线程测速
+        ```ansi
+        \u{1B}[32mPASS\u{1B}[0m
+        ```
+        :::
+        ::: tab-item 多线程测速
+        > 测试说明
+
+        - 第一项
+
+        | 节点 | 速度 |
+        | --- | ---: |
+        | 东京 | 100 |
+
+        ![报告](https://example.com/report.svg)
+        :::
+        ::::
+        后文
+        """
+        let blocks = parse(source)
+        guard blocks.count == 3, case .tabs(let tabs) = blocks[1] else { return XCTFail("\(blocks)") }
+        XCTAssertEqual(blocks.first, .paragraph("前言"))
+        XCTAssertEqual(blocks.last, .paragraph("后文"))
+        XCTAssertEqual(tabs.map(\.title), ["单线程测速", "多线程测速"])
+        XCTAssertEqual(tabs[0].blocks, [.code(language: "ansi", text: "\u{1B}[32mPASS\u{1B}[0m")])
+        XCTAssertEqual(tabs[1].blocks, [
+            .quote([.paragraph("测试说明")]),
+            .list(ordered: false, start: 1, items: [MarkdownListItem(blocks: [.paragraph("第一项")])]),
+            .table(MarkdownTable(header: ["节点", "速度"], alignments: [.leading, .trailing], rows: [["东京", "100"]])),
+            .image(alt: "报告", url: "https://example.com/report.svg")
+        ])
+    }
+
+    func testTabDelimitersInsideBacktickAndTildeCodeRemainLiteral() {
+        let code = ":::: tabs\n::: tab-item 假标签\n::: \n::::"
+        for fence in ["````", "~~~"] {
+            let source = "::::tabs\n:::tab-item 脚本\n\(fence)bash\n\(code)\n\(fence)\n:::\n::: tab-item 第二项\n正文\n:::\n::::"
+            XCTAssertEqual(parse(source), [.tabs([
+                MarkdownTab(title: "脚本", blocks: [.code(language: "bash", text: code)]),
+                MarkdownTab(title: "第二项", blocks: [.paragraph("正文")])
+            ])])
+        }
+        XCTAssertEqual(parse("```markdown\n:::: tabs\n::: tab-item 单线程测速\n```"),
+                       [.code(language: "markdown", text: ":::: tabs\n::: tab-item 单线程测速")])
+    }
+
+    func testNestedTabsUseTheirOwnClosingFences() {
+        let source = """
+        ::::: tabs
+        :::: tab-item 外层
+        外层前文
+        :::: tabs
+        ::: tab-item 内层一
+        内容一
+        :::
+        ::: tab-item 内层二
+        内容二
+        :::
+        ::::
+        外层后文
+        ::::
+        :::: tab-item 外层二
+        内容三
+        ::::
+        :::::
+        """
+        XCTAssertEqual(parse(source), [.tabs([
+            MarkdownTab(title: "外层", blocks: [.paragraph("外层前文"), .tabs([
+                MarkdownTab(title: "内层一", blocks: [.paragraph("内容一")]),
+                MarkdownTab(title: "内层二", blocks: [.paragraph("内容二")])
+            ]), .paragraph("外层后文")]),
+            MarkdownTab(title: "外层二", blocks: [.paragraph("内容三")])
+        ])])
+    }
+
+    func testIncompleteAndMalformedTabsRetainContent() {
+        XCTAssertEqual(parse(":::: tabs\n::: tab-item 单线程测速\n测速正文"),
+                       [.tabs([MarkdownTab(title: "单线程测速", blocks: [.paragraph("测速正文")])])])
+        XCTAssertEqual(parse(":::: tabs\n::: tab-item\n:::\n:::tab-item\n::::"), [.tabs([
+            MarkdownTab(title: "选项 1", blocks: []), MarkdownTab(title: "选项 2", blocks: [])
+        ])])
+        XCTAssertEqual(parse(":::: tabs\n无标签正文\n::::\n后文"), [.paragraph("无标签正文"), .paragraph("后文")])
+        XCTAssertEqual(parse(":::: tabs\n无标签正文"), [.paragraph("无标签正文")])
+        XCTAssertEqual(parse(":::: tabs\n前文\n::: tab-item A\n内容\n:::\n后文\n::::"), [
+            .paragraph("前文"), .tabs([MarkdownTab(title: "A", blocks: [.paragraph("内容")])]), .paragraph("后文")
+        ])
+        XCTAssertEqual(parse(":::: tabs\n::: tab-item A\n一\n:::tab-item B\n二\n::::"), [.tabs([
+            MarkdownTab(title: "A", blocks: [.paragraph("一")]), MarkdownTab(title: "B", blocks: [.paragraph("二")])
+        ])])
+    }
+
+    func testTabsInsideQuotesAndListsAndUnrecognizedDirectives() {
+        let tabs: MarkdownBlock = .tabs([MarkdownTab(title: "标题", blocks: [.paragraph("内容")])])
+        XCTAssertEqual(parse("> :::: tabs\n> ::: tab-item 标题\n> 内容\n> ::: \n> :::: \n\n后文"),
+                       [.quote([tabs]), .paragraph("后文")])
+        XCTAssertEqual(parse("- 列表\n  :::: tabs\n  ::: tab-item 标题\n  内容\n  ::: \n  :::: \n- 下一项"),
+                       [.list(ordered: false, start: 1, items: [
+                        MarkdownListItem(blocks: [.paragraph("列表"), tabs]), MarkdownListItem(blocks: [.paragraph("下一项")])
+                       ])])
+        XCTAssertEqual(parse(":::: tabs-extra\n::: tab-itemish 标题\n::::"),
+                       [.paragraph(":::: tabs-extra\n::: tab-itemish 标题\n::::")])
+        XCTAssertEqual(parse(":::: tabs\n::: tab-itemish 保留原文\n::::"), [.paragraph("::: tab-itemish 保留原文")])
+    }
+
+    func testDeepTabsAreBoundedAndLeaveTheTailReadable() {
+        let source = String(repeating: ":::: tabs\n::: tab-item 嵌套\n", count: 1000)
+            + "底部正文\n" + String(repeating: ":::\n::::\n", count: 1000)
+        let blocks = parse(source)
+        var current = blocks
+        var depth = 0
+        while current.count == 1, case .tabs(let tabs) = current[0], let first = tabs.first {
+            depth += 1
+            current = first.blocks
+        }
+        XCTAssertLessThanOrEqual(depth, MarkdownParser.maximumDepth + 1)
+        guard case .paragraph(let tail) = current.first else { return XCTFail("Expected depth fallback") }
+        XCTAssertTrue(tail.contains("底部正文"))
+    }
+
     func testInlineLinksAndBareAddresses() {
         let linked = MarkdownInline.attributed("见 [官网](https://example.com/a) 与 https://example.org/path 以及 **粗体**")
         let links = linked.runs.compactMap(\.link).map(\.absoluteString)
@@ -112,7 +236,111 @@ final class MarkdownTests: XCTestCase {
 }
 
 @MainActor
+final class MarkdownTextEditorTests: XCTestCase {
+    func testBoundTextNeverOverwritesActiveIMEComposition() {
+        let editor = UITextView()
+        editor.text = ""
+        editor.setMarkedText("zhong", selectedRange: NSRange(location: 5, length: 0))
+
+        XCTAssertNotNil(editor.markedTextRange, "The test must enter an active IME composition")
+        XCTAssertFalse(MarkdownTextEditor.synchronizeBoundText("旧绑定值", to: editor))
+        XCTAssertEqual(editor.text, "zhong")
+
+        editor.insertText("中")
+        XCTAssertEqual(editor.text, "中")
+        XCTAssertFalse(MarkdownTextEditor.synchronizeBoundText("中", to: editor))
+    }
+}
+
+@MainActor
 final class MarkdownSnapshotTests: XCTestCase {
+    func testCapturedPublicBenchmarkTabSource() async throws {
+        let encoded = ProcessInfo.processInfo.environment["ANODE_TABS_SOURCE"] ?? ""
+        try XCTSkipIf(encoded.isEmpty, "Provide a captured public Markdown report to verify its actual containers")
+        let data = try XCTUnwrap(Data(base64Encoded: encoded))
+        let source = try XCTUnwrap(String(data: data, encoding: .utf8))
+        let blocks = MarkdownParser.parse(source)
+        let groups = blocks.compactMap { block -> [MarkdownTab]? in
+            if case .tabs(let tabs) = block { return tabs }; return nil
+        }
+        XCTAssertEqual(groups.map(\.count), [4, 7])
+        let tabs = try XCTUnwrap(groups.last)
+        XCTAssertEqual(tabs.last?.title, "单线程测速")
+        let urls = MarkdownBody.imageURLs(in: blocks)
+        XCTAssertGreaterThanOrEqual(urls.count, 7)
+        let selectedURL = try XCTUnwrap(MarkdownBody.imageURLs(in: tabs[6].blocks).first)
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let workspace = Workspace(directory: directory)
+        let report = try await workspace.images.image(selectedURL, maxPixel: 1400)
+        XCTAssertGreaterThan(report.size.width, 100)
+        XCTAssertGreaterThan(report.size.height, 100)
+        let host = UIHostingController(rootView: ScrollView {
+            MarkdownTabsPanel(tabs: tabs, selection: .constant(6)) { _ in }.padding(16)
+        }.environment(workspace))
+        let window = try makeWindow(host, width: 390)
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(300))
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "tabs-captured-single-thread"; attachment.lifetime = .keepAlways; add(attachment)
+    }
+
+    func testTabLayoutAtNarrowAndTabletWidthsWithLargeType() async throws {
+        let source = """
+        :::: tabs
+        ::: tab-item 单线程测速
+        ## 单线程测速
+        选择上方标签查看不同测试结果。
+        ```ansi
+        \u{1B}[32mPASS\u{1B}[0m    Download 1000 Mbps
+        ```
+        :::
+        ::: tab-item 多线程测速与中文 English 混排的超长完整标签标题
+        ## 多线程测速
+        长标题应完整换行，正文保持父容器宽度。
+
+        | 节点 | 下载 | 上传 |
+        | --- | ---: | ---: |
+        | Tokyo | 1000 Mbps | 500 Mbps |
+        :::
+        ::::
+        """
+        guard case .tabs(let tabs) = MarkdownParser.parse(source).first else { return XCTFail("Missing tabs") }
+        for (width, large, selected) in [(320.0, false, 0), (320.0, true, 1), (768.0, true, 1)] {
+            let root = ScrollView {
+                MarkdownTabsPanel(tabs: tabs, selection: .constant(selected)) { _ in }.padding(16)
+            }
+            .environment(\.dynamicTypeSize, large ? .accessibility2 : .large)
+            let host = UIHostingController(rootView: root)
+            let fit = host.sizeThatFits(in: CGSize(width: width, height: 800))
+            XCTAssertLessThanOrEqual(fit.width, width + 1)
+            let window = try makeWindow(host, width: width)
+            window.overrideUserInterfaceStyle = large ? .dark : .light
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(300))
+            let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "tabs-\(Int(width))-\(large ? "large-dark" : "default")"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    private func makeWindow<Content: View>(_ host: UIHostingController<Content>, width: CGFloat) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 800)
+        window.backgroundColor = .systemBackground
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        return window
+    }
+
     func testRenderedPostIncludesTablesListsQuotesAndColoredCode() async throws {
         let post = """
         # 机器测评
@@ -140,7 +368,11 @@ final class MarkdownSnapshotTests: XCTestCase {
         ---
         ![图](https://example.com/a.png)
         """
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let workspace = Workspace(directory: directory)
         let view = ScrollView { MarkdownBlocksView(blocks: MarkdownParser.parse(post)) { _ in }.padding() }
+            .environment(workspace)
         let host = UIHostingController(rootView: view)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                   "the test host has no window scene")

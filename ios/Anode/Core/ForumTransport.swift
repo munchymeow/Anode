@@ -96,12 +96,20 @@ actor ForumTransport {
 
     func publicFeed() async throws -> Data { try await fetch(ForumURL.rss) }
 
+    /// Fetches a site-hosted image such as an avatar with the account session.
+    func asset(_ path: String) async throws -> Data {
+        guard path.hasPrefix("/avatar/") || path.hasPrefix("/static/") || path.hasPrefix("/image/") else { throw ForumError.invalidInput }
+        let data = try await fetch(ForumURL.make(path), accept: "image/avif,image/webp,image/png,image/*;q=0.8")
+        guard data.count <= 3_000_000 else { throw ForumError.invalidResponse }
+        return data
+    }
+
     func post(_ path: String, body: [String: JSONValue], referer: String? = nil, query: [URLQueryItem] = []) async throws -> Data {
         guard credentials != nil else { throw ForumError.signedOut }
         return try await fetch(ForumURL.make(path, query: query), body: JSONEncoder().encode(body), referer: referer)
     }
 
-    private func fetch(_ url: URL, body: Data? = nil, referer: String? = nil) async throws -> Data {
+    private func fetch(_ url: URL, body: Data? = nil, referer: String? = nil, accept: String? = nil) async throws -> Data {
         guard !invalidated else { throw CancellationError() }
         let forum = ForumURL.allowedOrigin(url, host: "www.nodeseek.com")
         guard forum || (body == nil && url == ForumURL.rss) else { throw ForumError.invalidInput }
@@ -109,7 +117,7 @@ actor ForumTransport {
         let method = body == nil ? "GET" : "POST"
         request.httpMethod = method
         request.httpBody = body
-        request.setValue(url.path.hasPrefix("/api/") ? "application/json" : "text/html, application/xml;q=0.9",
+        request.setValue(accept ?? (url.path.hasPrefix("/api/") ? "application/json" : "text/html, application/xml;q=0.9"),
                          forHTTPHeaderField: "Accept")
         if forum {
             let agent = credentials?.userAgent ?? "Anode-iOS/0.1"
@@ -150,6 +158,12 @@ actor ForumTransport {
         guard !invalidated else { throw CancellationError() }
         guard let response = result.1 as? HTTPURLResponse else { throw ForumError.invalidResponse }
         Diagnostics.record("\(label) -> HTTP \(response.statusCode) \(result.0.count) B cf-mitigated=\(response.headerValue("cf-mitigated") ?? "-")")
+        // Thread permission notices can carry HTTP 404/403. APIs and Cloudflare
+        // challenges retain their original errors; a bare 404 is never a rank verdict.
+        if forum, body == nil, [403, 404].contains(response.statusCode),
+           response.headerValue("cf-mitigated") != "challenge",
+           url.path.range(of: #"^/post-[0-9]+-[0-9]+$"#, options: .regularExpression) != nil,
+           let failure = ForumParser.postAccessFailure(result.0) { throw failure }
         if response.statusCode == 401 { throw ForumError.signedOut }
         if response.statusCode == 403 || response.headerValue("cf-mitigated") == "challenge" { throw ForumError.accessDenied }
         guard (200..<300).contains(response.statusCode) else { throw ForumError.http(response.statusCode) }

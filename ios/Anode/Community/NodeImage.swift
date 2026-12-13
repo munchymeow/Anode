@@ -103,6 +103,7 @@ struct ImageKeyView: View {
             }
         }
         .navigationTitle("图片上传")
+        .toolbar(.hidden, for: .tabBar)
         .task {
             do { stored = try workspace.imageKey() != nil }
             catch { status = error.localizedDescription }
@@ -127,20 +128,18 @@ struct ImageKeyView: View {
 
 struct ImageAttachmentPicker: View {
     @Environment(Workspace.self) private var workspace
+    var compact = false
     var insert: (URL) -> Void
     @State private var selected: PhotosPickerItem?
     @State private var busy = false
     @State private var error: String?
     @State private var pendingImage: Data?
     @State private var confirm = false
+    @State private var showError = false
 
     var body: some View {
-        VStack(alignment: .leading) {
-            PhotosPicker(selection: $selected, matching: .images) {
-                Label("选择上传图片", systemImage: "photo")
-            }.disabled(busy)
-            if busy { ProgressView() }
-            if let error { Text(error).font(.footnote) }
+        Group {
+            if compact { compactControl } else { regularControl }
         }
         .task(id: selected) {
             guard let selected else { return }
@@ -167,6 +166,41 @@ struct ImageAttachmentPicker: View {
             Button("上传图片") { Task { await upload() } }
             Button("取消", role: .cancel) { selected = nil; pendingImage = nil }
         } message: { Text("图片会重新编码并移除原始元数据。上传后该图片可通过直链访问。") }
+        .alert("图片处理失败", isPresented: $showError) {
+            Button("好", role: .cancel) {}
+        } message: { Text(error ?? "请稍后重试。") }
+    }
+
+    private var regularControl: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            PhotosPicker(selection: $selected, matching: .images) {
+                Label("选择上传图片", systemImage: "photo.badge.plus")
+            }
+            .disabled(busy)
+            if busy { LoadingState(title: "正在处理图片") }
+            if let error { ErrorState(message: error) }
+        }
+    }
+
+    private var compactControl: some View {
+        HStack(spacing: Space.xs) {
+            PhotosPicker(selection: $selected, matching: .images) {
+                Image(systemName: "photo.badge.plus")
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .disabled(busy)
+            .accessibilityLabel("插入图片")
+            if busy { ProgressView().controlSize(.small) }
+            if error != nil {
+                Button { showError = true } label: {
+                    Image(systemName: "exclamationmark.triangle")
+                        .frame(minWidth: 32, minHeight: 44)
+                }
+                    .foregroundStyle(Palette.warning)
+                    .accessibilityLabel("查看图片处理错误")
+            }
+        }
     }
 
     private func upload() async {
