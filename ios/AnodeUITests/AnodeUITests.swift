@@ -152,8 +152,13 @@ final class AnodeUITests: XCTestCase {
         let first = app.buttons["topic.9000001"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         let y = first.frame.minY
-        app.swipeUp()
-        XCTAssertFalse(first.isHittable)
+        // On iPad the window center can be in the split view's detail pane.
+        // Drag vertically in the feed column, then verify the first row left the viewport.
+        let end = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let start = end.withOffset(CGVector(dx: 0, dy: (app.frame.maxY - first.frame.midY) * 0.65))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        expectation(for: NSPredicate { _, _ in !first.isHittable }, evaluatedWith: first)
+        waitForExpectations(timeout: 6)
         let home = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "首页"))
         guard let tab = home.allElementsBoundByIndex.last(where: \.isHittable) else { return XCTFail("Missing home") }
         tab.tap()
