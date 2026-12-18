@@ -317,7 +317,7 @@ struct MarkdownBody: View {
         blocks.flatMap { block -> [URL] in
             switch block {
             case .image(_, let address): return MarkdownBlocksView.imageURL(address).map { [$0] } ?? []
-            case .quote(let inner): return imageURLs(in: inner)
+            case .quote(let inner), .details(_, let inner): return imageURLs(in: inner)
             case .tabs(let tabs): return tabs.flatMap { imageURLs(in: $0.blocks) }
             case .list(_, _, let items): return items.flatMap { imageURLs(in: $0.blocks) }
             default: return []

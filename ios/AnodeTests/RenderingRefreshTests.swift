@@ -255,16 +255,34 @@ final class FeedRefreshTests: XCTestCase {
         XCTAssertEqual(many.paginationIDs, Set((95...100).map(Int64.init)))
     }
 
+    func testSilentRefreshDefersAllRowChangesUntilTop() {
+        let rows = [Topic(id: 2, title: "old"), Topic(id: 1, title: "first")]
+        var state = FeedSnapshot(topics: rows, page: 3, more: true)
+        let changed = Topic(id: 1, title: "updated")
+        let new = Topic(id: 3, title: "new")
+        state.stage(FeedPage(topics: [new, changed, new]))
+        state.stage(FeedPage(topics: [Topic(id: 4, title: "latest"), changed]))
+        XCTAssertEqual(state.topics, rows)
+        XCTAssertEqual(state.pending.map(\.id), [4, 3])
+        state.publishLatest()
+        XCTAssertEqual(state.topics.map(\.id), [4, 1, 3, 2])
+        XCTAssertEqual(state.topics[1], changed)
+        XCTAssertEqual(state.page, 3)
+        XCTAssertTrue(state.more)
+        XCTAssertTrue(state.pending.isEmpty)
+    }
+
     func testRefreshKeepsOrderAndPaginationAndStagesNewTopics() {
         var state = FeedSnapshot(topics: [Topic(id: 2, title: "old"), Topic(id: 1, title: "first")], page: 3, more: true)
         let fresh = FeedPage(topics: [Topic(id: 3, title: "new"), Topic(id: 2, title: "updated")], more: false)
-        state.accept(fresh, next: 1)
+        state.stage(fresh)
         XCTAssertEqual(state.topics.map(\.id), [2, 1])
-        XCTAssertEqual(state.topics.first?.title, "updated")
+        XCTAssertEqual(state.topics.first?.title, "old")
         XCTAssertEqual(state.pending.map(\.id), [3])
         XCTAssertEqual(state.page, 3)
         XCTAssertTrue(state.more)
-        state.revealNewTopics()
+        state.publishLatest()
+        XCTAssertEqual(state.topics[1].title, "updated")
         XCTAssertEqual(state.topics.map(\.id), [3, 2, 1])
         XCTAssertTrue(state.pending.isEmpty)
     }

@@ -59,6 +59,7 @@ struct FeedPresentation {
 struct FeedSnapshot {
     var topics: [Topic] = []
     var pending: [Topic] = []
+    private(set) var staged: FeedPage?
     var page = 1
     var more = false
     var rss = false
@@ -70,21 +71,29 @@ struct FeedSnapshot {
         return refreshed.map { now.timeIntervalSince($0) >= 60 } ?? true
     }
 
+    // A background response must not resize, reorder or remove any visible row.
+    mutating func stage(_ result: FeedPage, now: Date = .now) {
+        var known = Set(topics.map(\.id))
+        pending = (result.topics + pending).filter { known.insert($0.id).inserted }
+        staged = result
+        refreshed = now
+    }
+
+    mutating func publishLatest() {
+        guard let staged else { return }
+        let previous = topics
+        var known = Set<Int64>()
+        topics = (staged.topics + pending + previous).filter { known.insert($0.id).inserted }
+        if page == 1 { more = staged.more }
+        rss = staged.rss
+        pending = []
+        self.staged = nil
+    }
+
     mutating func accept(_ result: FeedPage, next: Int, now: Date = .now) {
         if next == 1 {
-            let fresh = Dictionary(result.topics.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            if topics.isEmpty { topics = result.topics }
-            else {
-                let known = Set(topics.map(\.id))
-                // Keep existing rows in place and update only changed values. New rows await consent.
-                for index in topics.indices {
-                    if let updated = fresh[topics[index].id], updated != topics[index] { topics[index] = updated }
-                }
-                let newTopics = result.topics.filter { !known.contains($0.id) }
-                if pending != newTopics { pending = newTopics }
-            }
-            refreshed = now
-            if page == 1 { more = result.more }
+            stage(result, now: now)
+            publishLatest()
         } else {
             var known = Set(topics.map(\.id))
             topics += result.topics.filter { known.insert($0.id).inserted }
@@ -96,11 +105,6 @@ struct FeedSnapshot {
         rss = result.rss
     }
 
-    mutating func revealNewTopics() {
-        guard !pending.isEmpty else { return }
-        topics = pending + topics
-        pending = []
-    }
 }
 
 /// Timestamps and pagination cursors belong to a query, but are not rendered.
@@ -185,7 +189,6 @@ struct FeedView: View {
         let firstID = visibleTopics.first?.id
         VStack(spacing: 0) {
         BoardStrip(boards: visibleBoards, selection: $board)
-        ScrollViewReader { reader in
         List {
             if let error {
                 HStack(alignment: .top, spacing: Space.xs) {
@@ -276,7 +279,7 @@ struct FeedView: View {
             else { suspend() }
         }
         .onChange(of: refreshRevision) { _, _ in
-            Task { await load(reset: true) }
+            showLatest()
         }
         .onChange(of: visibleBoards) { _, boards in
             if !linked && !boards.contains(board) { board = .all }
@@ -284,12 +287,7 @@ struct FeedView: View {
         .overlay(alignment: .bottomTrailing) {
             if !snapshot.pending.isEmpty {
                 Button("\(snapshot.pending.count) 条新帖子 · 点击查看") {
-                    withAnimation(Motion.list(reduceMotion)) {
-                        scrollPosition.reset()
-                        snapshot.revealNewTopics()
-                        let revealed = store.presentation(mutedTerms: workspace.mutedTerms, hidePinned: hidePinned)
-                        if let first = revealed.topics.first { reader.scrollTo(first.id, anchor: .top) }
-                    }
+                    showLatest()
                 }
                 .font(AnodeFont.metadata)
                 .buttonStyle(.borderedProminent)
@@ -298,6 +296,23 @@ struct FeedView: View {
             }
         }
         }
+    }
+
+    private func showLatest() {
+        activationTask?.cancel()
+        interruptLoad()
+        scrollPosition.scrollToTop(animated: !reduceMotion)
+        schedulePublication()
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-fixture-feed") { return }
+#endif
+        Task { await load(reset: true) }
+    }
+
+    private func schedulePublication() {
+        guard snapshot.staged != nil else { return }
+        scrollPosition.whenSettledAtTop { [weak store] in
+            store?.snapshot.publishLatest()
         }
     }
 
@@ -345,6 +360,7 @@ struct FeedView: View {
         activationTask = Task {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
+            schedulePublication()
             await revalidate()
         }
     }
@@ -354,10 +370,10 @@ struct FeedView: View {
         if ProcessInfo.processInfo.arguments.contains("--ui-fixture-feed") { return }
 #endif
         guard isActive, scenePhase == .active, snapshot.needsRefresh(), !busy else { return }
-        await load(reset: true)
+        await load(reset: true, silent: !topics.isEmpty)
     }
 
-    private func load(reset: Bool) async {
+    private func load(reset: Bool, silent: Bool = false) async {
         guard !Task.isCancelled, !busy, displayedRequest == request, reset || more else { return }
         let id = UUID()
         requestID = id
@@ -368,7 +384,7 @@ struct FeedView: View {
         let isHome = input.board == .all && input.sort == .replyTime
         if reset { snapshot.attempted = .now }
         busy = true
-        error = nil
+        if !silent { error = nil }
         defer { if requestID == id { busy = false; networkTask = nil } }
         do {
             let client = workspace.community
@@ -379,13 +395,17 @@ struct FeedView: View {
             guard !Task.isCancelled, !task.isCancelled else { throw CancellationError() }
             guard requestID == id, request == input, workspace.generation == generation else { return }
             var updated = snapshot
-            updated.accept(result, next: next)
-            if reset && scrollPosition.nearTop { updated.revealNewTopics() }
+            if reset && !topics.isEmpty {
+                updated.stage(result)
+            } else {
+                updated.accept(result, next: next)
+            }
             // A network response must not animate every row while the user is dragging.
             // Explicit reveal/pin actions retain the existing list animation tokens.
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { snapshot = updated }
+            if reset { schedulePublication() }
             if isHome && reset { workspace.publishFeedCount(result.topics.count) }
             if !result.boards.isEmpty || isHome && reset {
                 workspace.cacheFeed(isHome && reset ? result.topics : nil, boards: result.boards)
@@ -398,7 +418,7 @@ struct FeedView: View {
                 return
             }
             if !Task.isCancelled, requestID == id, request == input, workspace.generation == generation {
-                self.error = error.localizedDescription
+                if !silent { self.error = error.localizedDescription }
             }
         }
     }
@@ -424,11 +444,36 @@ final class FeedScrollPosition {
     private var needsRestore = false
     private var resumeID = UUID()
 
-    // Only the response needs this value. Avoid propagating geometry preferences
-    // through the List on every frame, including while the first row is offscreen.
-    var nearTop: Bool {
-        guard let scroll else { return offset == nil }
-        return scroll.contentOffset.y + scroll.adjustedContentInset.top < 20
+    private var publish: (() -> Void)?
+    private var settleTask: Task<Void, Never>?
+
+    func scrollToTop(animated: Bool) {
+        reset()
+        guard let scroll else { return }
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: -scroll.adjustedContentInset.top), animated: animated)
+    }
+
+    func whenSettledAtTop(_ action: @escaping () -> Void) {
+        publish = action
+        checkTop()
+    }
+
+    private func checkTop() {
+        guard publish != nil, let scroll,
+              scroll.contentOffset.y + scroll.adjustedContentInset.top <= 1 else { return }
+        settleTask?.cancel()
+        settleTask = Task { [weak self, weak scroll] in
+            repeat {
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                guard let self, let scroll, self.scroll === scroll,
+                      scroll.contentOffset.y + scroll.adjustedContentInset.top <= 1 else { return }
+                if self.active && !scroll.isTracking && !scroll.isDragging && !scroll.isDecelerating {
+                    self.publish?()
+                    self.publish = nil
+                    return
+                }
+            } while !Task.isCancelled
+        }
     }
 
     func attach(_ value: UIScrollView) {
@@ -437,10 +482,15 @@ final class FeedScrollPosition {
         scroll = value
         observation = value.observe(\.contentOffset, options: [.new]) { [weak self] scroll, _ in
             MainActor.assumeIsolated {
-                guard let self, self.active, scroll.isTracking || scroll.isDragging || scroll.isDecelerating else { return }
-                self.offset = scroll.contentOffset
+                guard let self else { return }
+                if scroll.isTracking || scroll.isDragging || scroll.isDecelerating {
+                    if self.needsRestore { self.reset() }
+                    self.offset = scroll.contentOffset
+                }
+                self.checkTop()
             }
         }
+        checkTop()
         if needsRestore {
             DispatchQueue.main.async { [weak self] in self?.resume() }
         }
@@ -454,6 +504,8 @@ final class FeedScrollPosition {
     }
 
     func suspend() {
+        settleTask?.cancel()
+        publish = nil
         if active, let scroll { offset = scroll.contentOffset }
         needsRestore = offset != nil
         active = false
@@ -461,6 +513,7 @@ final class FeedScrollPosition {
     }
 
     func resume() {
+        guard needsRestore else { active = true; return }
         let stamp = UUID()
         resumeID = stamp
         guard offset != nil else { active = true; needsRestore = false; return }

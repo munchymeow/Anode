@@ -6,6 +6,7 @@ enum MarkdownBlock: Equatable, Sendable {
     case paragraph(String)
     case code(language: String, text: String)
     case quote([MarkdownBlock])
+    case details(String, [MarkdownBlock])
     case tabs([MarkdownTab])
     case list(ordered: Bool, start: Int, items: [MarkdownListItem])
     case table(MarkdownTable)
@@ -57,6 +58,10 @@ enum MarkdownParser {
                 index = readFence(lines, from: index, fence: fence, into: &blocks)
             } else if let container = openingTabs(line) {
                 index = readTabs(lines, from: index, length: container, depth: depth, into: &blocks)
+            } else if let first = htmlDetailsStart(line) {
+                index = readHTMLDetails(lines, from: index, first: first, depth: depth, into: &blocks)
+            } else if let marker = container(line) {
+                index = readContainer(lines, from: index, marker: marker, depth: depth, into: &blocks)
             } else if let heading = heading(line) {
                 blocks.append(heading)
                 index += 1
@@ -167,6 +172,116 @@ enum MarkdownParser {
         return (length, rest.dropFirst(length).trimmingCharacters(in: .whitespaces))
     }
 
+    private static func htmlDetailsStart(_ line: String) -> String? {
+        guard indentation(of: line) < 4, line.dropFirst(indentation(of: line)).prefix(8).lowercased() == "<details",
+              let opening = line.range(of: #"^ {0,3}<details(?:\s[^>]*)?>"#, options: [.regularExpression, .caseInsensitive])
+        else { return nil }
+        return String(line[opening.upperBound...])
+    }
+
+    private static func readHTMLDetails(_ lines: [String], from start: Int, first: String, depth: Int,
+                                        into blocks: inout [MarkdownBlock]) -> Int {
+        var body: [String] = []
+        var index = start
+        var code: Fence?
+        var level = 1
+        while index < lines.count {
+            let line = index == start ? first : lines[index]
+            index += 1
+            if let active = code {
+                if closesFence(line, fence: active) { code = nil }
+            } else if let fence = openingFence(line) {
+                code = fence
+            } else {
+                if htmlDetailsStart(line) != nil { level += 1 }
+                if let end = line.range(of: #"</details>\s*$"#, options: [.regularExpression, .caseInsensitive]) {
+                    level -= 1
+                    if level == 0 {
+                        body.append(String(line[..<end.lowerBound]))
+                        break
+                    }
+                }
+            }
+            body.append(line)
+        }
+        var text = body.joined(separator: "\n").trimmingCharacters(in: .newlines)
+        var title = "查看详情"
+        if let opening = text.range(of: #"^\s*<summary(?:\s[^>]*)?>"#, options: [.regularExpression, .caseInsensitive]),
+           let closing = text.range(of: "</summary>", options: .caseInsensitive, range: opening.upperBound..<text.endIndex) {
+            let summary = text[opening.upperBound..<closing.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            if !summary.isEmpty { title = summary }
+            text = String(text[closing.upperBound...])
+        }
+        blocks.append(.details(title, parse(lines: text.components(separatedBy: "\n"), depth: depth + 1)))
+        return index
+    }
+
+    private struct Container {
+        let length: Int
+        let title: String
+        let collapsible: Bool
+        var inline: String?
+    }
+
+    private static let labels = [
+        "detail": "查看详情", "details": "查看详情", "spoiler": "展开隐藏内容",
+        "tip": "提示", "info": "信息", "note": "备注", "warning": "注意",
+        "warn": "注意", "danger": "警告", "caution": "小心", "important": "重要",
+        "success": "成功", "error": "错误"
+    ]
+
+    private static func container(_ line: String) -> Container? {
+        guard let marker = colonFence(line) else { return nil }
+        let name = marker.info.prefix { $0.isLetter }.lowercased()
+        guard let label = labels[name] else { return nil }
+        let rest = marker.info.dropFirst(name.count)
+        guard rest.isEmpty || rest.first?.isWhitespace == true || rest.hasPrefix(":::") else { return nil }
+        let tail = rest.trimmingCharacters(in: .whitespaces)
+        let compact = tail.hasSuffix(":::")
+        let text = compact ? String(tail.dropLast(3)).trimmingCharacters(in: .whitespaces) : tail
+        return Container(length: marker.length, title: compact || text.isEmpty ? label : text,
+                         collapsible: ["detail", "details", "spoiler"].contains(name),
+                         inline: compact && !text.isEmpty ? text : nil)
+    }
+
+    private static func readContainer(_ lines: [String], from start: Int, marker: Container,
+                                      depth: Int, into blocks: inout [MarkdownBlock]) -> Int {
+        var index = start + 1
+        var content: [String] = []
+        var lengths = [marker.length]
+        var code: Fence?
+        if let inline = marker.inline {
+            content = [inline]
+        } else {
+            while index < lines.count {
+                let line = lines[index]
+                index += 1
+                if let active = code {
+                    if closesFence(line, fence: active) { code = nil }
+                } else if let fence = openingFence(line) {
+                    code = fence
+                } else if let tabs = openingTabs(line) {
+                    lengths.append(tabs)
+                } else if let nested = container(line), nested.inline == nil {
+                    lengths.append(nested.length)
+                } else if let close = colonFence(line), close.info.isEmpty, close.length >= lengths.last! {
+                    lengths.removeLast()
+                    if lengths.isEmpty { break }
+                }
+                content.append(line)
+            }
+        }
+        let children = parse(lines: content, depth: depth + 1)
+        if !children.isEmpty {
+            if marker.collapsible {
+                blocks.append(.details(marker.title, children))
+            } else {
+                blocks.append(.quote([.paragraph("**" + marker.title + "**")] + children))
+            }
+        }
+        return index
+    }
+
     private static func openingTabs(_ line: String) -> Int? {
         guard let marker = colonFence(line), marker.length >= 4, marker.info == "tabs" else { return nil }
         return marker.length
@@ -211,6 +326,9 @@ enum MarkdownParser {
                 if closesFence(line, fence: active) { code = nil }
             } else if let fence = openingFence(line) {
                 code = fence
+                content.append(line)
+            } else if let marker = container(line), marker.inline == nil {
+                nested.append(marker.length)
                 content.append(line)
             } else if let inner = openingTabs(line) {
                 nested.append(inner)
@@ -448,7 +566,7 @@ enum MarkdownParser {
     // MARK: - Paragraphs
 
     private static func startsBlock(_ line: String) -> Bool {
-        if openingFence(line) != nil || openingTabs(line) != nil || heading(line) != nil || isRule(line) { return true }
+        if openingFence(line) != nil || openingTabs(line) != nil || container(line) != nil || htmlDetailsStart(line) != nil || heading(line) != nil || isRule(line) { return true }
         if indentation(of: line) < 4, line.drop(while: { $0 == " " }).hasPrefix(">") { return true }
         return false
     }

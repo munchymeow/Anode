@@ -145,6 +145,23 @@ final class AnodeUITests: XCTestCase {
     }
 
     @MainActor
+    func testHomeReselectionReturnsToTop() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--isolated-ui-state", "--ui-fixture-feed"]
+        app.launch()
+        let first = app.buttons["topic.9000001"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        let y = first.frame.minY
+        app.swipeUp()
+        XCTAssertFalse(first.isHittable)
+        let home = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "首页"))
+        guard let tab = home.allElementsBoundByIndex.last(where: \.isHittable) else { return XCTFail("Missing home") }
+        tab.tap()
+        expectation(for: NSPredicate { _, _ in first.isHittable && abs(first.frame.minY - y) <= 8 }, evaluatedWith: first)
+        waitForExpectations(timeout: 6)
+    }
+
+    @MainActor
     func testHomeRetainsVisibleRowsAcrossDetailTabsAndForeground() {
         let app = XCUIApplication()
         if ProcessInfo.processInfo.environment["ANODE_SIGNED_CONTENT"] != "1" {

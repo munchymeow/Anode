@@ -6,6 +6,19 @@ import UIKit
 final class MarkdownTests: XCTestCase {
     private func parse(_ text: String) -> [MarkdownBlock] { MarkdownParser.parse(text) }
 
+    func testForumContainers() {
+        XCTAssertEqual(parse("<details><summary>标题</summary>正文</details>"), [.details("标题", [.paragraph("正文")])])
+        XCTAssertEqual(parse("前文\n:::detail:::\n正文\n:::\n后文"), [
+            .paragraph("前文"), .details("查看详情", [.paragraph("正文")]), .paragraph("后文")
+        ])
+        XCTAssertEqual(parse(":::spoiler 剧透内容:::"), [.details("展开隐藏内容", [.paragraph("剧透内容")])])
+        XCTAssertEqual(parse(":::: tabs\n::: tab-item A\n::: details 展开\n```txt\n:::\n```\n:::\n:::\n::::"),
+                       [.tabs([MarkdownTab(title: "A", blocks: [.details("展开", [.code(language: "txt", text: ":::")])])])])
+        XCTAssertEqual(parse("::: warning\n提醒\n:::"), [.quote([.paragraph("**注意**"), .paragraph("提醒")])])
+        XCTAssertEqual(parse("```\n:::detail:::\n```"), [.code(language: "", text: ":::detail:::")])
+        XCTAssertEqual(parse(":::custom\n保留"), [.paragraph(":::custom\n保留")])
+    }
+
     func testHeadingsParagraphsAndLineBreaks() {
         XCTAssertEqual(parse("# 标题\n正文第一行\n第二行\n\n## Sub ##\n#hashtag"), [
             .heading(level: 1, text: "标题"),

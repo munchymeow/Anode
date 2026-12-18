@@ -76,6 +76,8 @@ struct AppTabs: View {
             if value == 3 {
                 if workspace.account == nil { login = true }
                 else { compose = true }
+            } else if value == 0 && tab == 0 {
+                feedRevision += 1
             } else { tab = value }
         })
     }

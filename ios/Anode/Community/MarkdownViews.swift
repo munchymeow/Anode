@@ -76,7 +76,7 @@ final class MarkdownCache: @unchecked Sendable {
             try Task.checkCancellation()
             switch block {
             case .heading(_, let text), .paragraph(let text): _ = MarkdownInline.attributed(text)
-            case .quote(let children): try prepare(children)
+            case .quote(let children), .details(_, let children): try prepare(children)
             case .tabs(let tabs): for tab in tabs { try prepare(tab.blocks) }
             case .list(_, _, let items): for item in items { try prepare(item.blocks) }
             case .table(let table):
@@ -210,6 +210,15 @@ struct MarkdownBlocksView: View {
             CodeBlock(language: language, text: text)
         case .quote(let inner):
             QuoteBlock { nested(inner) }
+        case .details(let title, let children):
+            DisclosureGroup {
+                nested(children).padding(.vertical, Space.xs)
+            } label: {
+                ForumText(MarkdownInline.attributed(title)).font(font.weight(.medium))
+            }
+            .padding(Space.s)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityIdentifier("markdown.details")
         case .tabs(let tabs):
             MarkdownTabsView(tabs: tabs, font: font, lineSpacing: lineSpacing, gallery: gallery, openImage: openImage)
         case .list(let ordered, let start, let items):
